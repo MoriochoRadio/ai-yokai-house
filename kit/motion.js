@@ -308,6 +308,9 @@
       this.blinkAt = 1.5;
       this.blink = 0;
       this.phase = 0;
+      this.lean = 0;
+      this.leanTo = Math.random() < 0.5 ? -0.8 : 0.8;
+      this.leanAt = 4 + Math.random() * 4;
       this.speed = 0;
       this.look = null;
       this.gaze = [0, 0];
@@ -328,6 +331,9 @@
     play(name, o) {
       const a = CK.ACTS[name];
       if (!a) throw new Error('없는 몸짓 ' + name);
+      // 뛰거나 미끄러지던 중에 다른 몸짓이 끼어들어도 떠 있지 않게
+      this.air = 0;
+      this.feet = null;
       this.act = { f: a.f, dur: (o && o.dur) || a.dur, t: 0, o: o || {}, name };
       if (a.mood) this.flash(a.mood, this.act.dur + 0.3);
       return this.act;
@@ -375,6 +381,27 @@
         g.hrx += P.hip[2] || 0;
       }
       for (const s of ['L', 'R']) g[s + 'p1'] += br * 0.004;
+      // 짝다리: 서 있는 동안 한쪽 다리에 무게를 싣고, 가끔 바꿉니다
+      const still = this.speed < 0.05 && !this.feet && !P.hip && !(this.air > 0);
+      if (t > this.leanAt) {
+        this.leanAt = t + 5 + Math.random() * 7;
+        this.leanTo = (this.leanTo > 0 ? -1 : 1) * (0.55 + Math.random() * 0.45);
+      }
+      this.lean += ((still ? this.leanTo : 0) - this.lean) * (1 - Math.exp(-dt * (still ? 2.4 : 9)));
+      const le = this.lean;
+      g.hx += le * 0.02;
+      g.hy -= Math.abs(le) * 0.003;
+      g.hrz += le * 0.05;
+      g.hry -= le * 0.05;
+      g.cz -= le * 0.062;
+      g.cy += le * 0.05;
+      g.nz += le * 0.03;
+      if (this.pose === 'rest') {
+        g.Lp2 -= le * 0.03;
+        g.Rp2 += le * 0.03;
+        g.cl += le * 0.08;
+        g.cr -= le * 0.08;
+      }
       // 걷기
       const v = this.speed,
         w = clamp(v / 0.8, 0, 1.6);
@@ -569,6 +596,12 @@
         lift = Math.max(0, Math.sin(ph)) * 0.075 * Math.min(1, w),
         z = -Math.cos(ph) * st * Math.sign(this.dirZ || 1),
         F = new THREE.Vector3(R[s + '_Foot'][0] + k * 0.012, R[s + '_Foot'][1] + lift + v.tuck * 0.16, R[s + '_Foot'][2] + z - v.tuck * 0.12);
+      // 무게를 뺀 다리는 조금 앞, 옆에 놓고 발꿈치를 살짝 듭니다
+      const ease = clamp(-this.lean * k, 0, 1),
+        moving = ease * (1 - ease) * 4 * clamp(Math.abs((this.leanTo || 0) - this.lean), 0, 1);
+      F.x += k * 0.022 * ease;
+      F.z += 0.045 * ease;
+      F.y += 0.008 * ease + 0.012 * moving;
       if (this.feet) {
         F.x += this.feet[s][0];
         F.y += this.feet[s][1];
@@ -593,8 +626,8 @@
       };
       frame(up, r.e.clone().sub(S));
       frame(lo, r.w.clone().sub(r.e));
-      const pitch = (w > 0.02 ? Math.max(0, Math.sin(ph + 1.1)) * 0.5 * Math.min(1, w) : 0) + v.tuck * 0.7;
-      Q.setFromEuler(E.set(pitch, v.yaw + k * 0.1, 0, 'YXZ'));
+      const pitch = (w > 0.02 ? Math.max(0, Math.sin(ph + 1.1)) * 0.5 * Math.min(1, w) : 0) + v.tuck * 0.7 + ease * 0.1;
+      Q.setFromEuler(E.set(pitch, v.yaw + k * (0.1 + 0.16 * ease), 0, 'YXZ'));
       ft.parent.getWorldQuaternion(Qp);
       ft.quaternion.copy(Qp.invert().multiply(Q));
     }
@@ -742,6 +775,7 @@
           j = bump(t, 0.22, 0.72),
           l = bump(t, 0.72, 1);
         g.hy += -0.05 * c + 0.09 * j - 0.04 * l;
+        g.tuck = 0.45 * j;
         m.air = Math.max(0, 0.075 * j);
         if (t >= 0.97) m.air = 0;
       }
