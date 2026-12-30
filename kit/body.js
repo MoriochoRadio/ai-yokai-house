@@ -198,10 +198,27 @@
   CK.skinTone = (k, s) => {
     const A = CK.hex(s.light).map(x => x * 255),
       B = CK.hex(s.deep).map(x => x * 255);
-    return paint(k, (a, i) => {
+    const c = paint(k, (a, i) => {
       const t = clamp((238 - (a[i + 1] * 0.7 + a[i + 2] * 0.3)) / 110, 0, 1.25);
       for (let e = 0; e < 3; e++) a[i + e] = clamp(A[e] + (B[e] - A[e]) * t, 0, 255);
     });
+    if (k === 'skin') {
+      // 다문 입선: 멀리서도 웃는지 시무룩한지 보이게 가운데가 도톰한 선을 덧그립니다
+      const g = c.getContext('2d'),
+        w = c.width,
+        x = 0.043 * w,
+        y = 0.7563 * w,
+        h = (s.lip == null ? 0.0036 : s.lip) * w;
+      g.fillStyle = s.line;
+      g.globalAlpha = 0.72;
+      g.beginPath();
+      g.moveTo(w / 2 - x, y);
+      g.quadraticCurveTo(w / 2, y - h * 2.6, w / 2 + x, y);
+      g.quadraticCurveTo(w / 2, y + h * 2.6, w / 2 - x, y);
+      g.fill();
+      g.globalAlpha = 1;
+    }
+    return c;
   };
   CK.inked = (k, dark, mid, bold) => {
     const A = CK.hex(dark),

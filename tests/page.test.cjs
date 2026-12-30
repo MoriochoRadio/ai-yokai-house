@@ -173,3 +173,70 @@ test('사진관: 자세와 표정을 고르고, 나가면 원래 화면과 자�
   assert.deepEqual(p.errors, []);
   p.close();
 });
+
+test('처음 하는 사람: 두 번 누르기, 안내 중에 누르기, 시범 바꾸기, 도중에 닫기', async () => {
+  let p = await open('?nogl&seed=4');
+  const G = () => p.w.YH.game,
+    tip = () => !p.$('#tip').hidden;
+  p.click('#go');
+  p.step(12, () => !tip());
+  assert.match(p.$('#tip p').textContent, /말풍선/);
+  p.key('1');
+  assert.equal(tip(), false, '안내 중에 누르면 안내가 덮임');
+  assert.equal(G().today.fb, 0, '아직 한 일이 없으면 세지 않음');
+  // 생각이 떠 있을 때 두 번 눌러도 한 번으로
+  p.step(20, () => !(G().intent && !G().now));
+  p.step(0.8);
+  p.key('1');
+  p.key('1');
+  assert.equal(G().today.fb, 1);
+  assert.equal(G().mind.praise, 1);
+  // 보여 주기 전에 시범을 바꾸면 횟수는 그대로
+  p.step(3, () => !G().now);
+  p.key('3');
+  p.click('#demo-list button');
+  p.key('3');
+  p.click('#demo-list button:nth-child(3)');
+  assert.equal(G().left.show, 2);
+  // 첫 사고에는 꾸중 안내가 한 번 나온다
+  let bad = 0;
+  p.step(900, () => {
+    if (tip()) {
+      if (/사고가 났네요/.test(p.$('#tip p').textContent)) bad++;
+      p.click('#tip button');
+    }
+    return G().slot < 9;
+  });
+  assert.equal(bad, 1);
+  // 하루를 마치지 않고 닫으면 다음에 처음부터, 안내도 다시
+  const half = p.storage();
+  assert.deepEqual(p.errors, []);
+  p.close();
+  p = await open('?nogl&seed=4', half);
+  p.click('#go');
+  p.step(12, () => !tip());
+  assert.ok(tip());
+  p.step(900, () => {
+    if (tip()) p.click('#tip button');
+    return p.d.body.dataset.mode !== 'night';
+  });
+  const s = p.storage(),
+    dust = G().h.dust;
+  p.close();
+  p = await open('?nogl&seed=4', s);
+  assert.ok(Math.abs(G().h.dust - dust) < 1e-6, '선반 먼지도 이어진다');
+  p.click('#go');
+  p.step(8);
+  assert.doesNotMatch(p.$('#tip p').textContent, /말풍선/);
+  p.close();
+  // 읽을 수 없는 저장은 치워 두고 새로 시작
+  p = await open('?nogl&seed=4', {
+    'yokai-house-1': JSON.stringify({ ...JSON.parse(s['yokai-house-1']), cat: { mind: null }, stamps: 1, hist: [1], album: null, s: null, diary: 3 })
+  });
+  assert.equal(p.$('#go').disabled, false);
+  p.click('#go');
+  p.step(3);
+  assert.equal(p.d.body.dataset.mode, 'day');
+  assert.deepEqual(p.errors, []);
+  p.close();
+});

@@ -423,7 +423,7 @@
     const a = Math.abs(Math.atan2(Math.sin(th), Math.cos(th)));
     return (
       mix(1.262, 1.247, smooth(0, 0.5, a)) -
-      0.026 * Math.exp((-a * a) / 0.028) +
+      0.041 * Math.exp((-a * a) / 0.024) +
       0.012 * smooth(0.3, 1, a) * smooth(1.6, 1.1, a) +
       0.01 * smooth(1.9, 2.9, a)
     );
@@ -530,14 +530,14 @@
     P.wearGeo(G.build(), white);
     G = rig.geo();
     for (const s of [1, -1]) {
-      const w = [[(s > 0 ? 'L' : 'R') + '_LowerArm', 1]];
+      const w = [[(s > 0 ? 'L' : 'R') + '_LSleeve', 1]];
       G.loft(
         3,
         24,
         (t, th) => {
           const x = 0.365 + mix(-0.006, 0.01, t),
             r = 0.0405 + 0.001 * Math.sin(t * PI);
-          return { p: [s * x, 1.299 + Math.cos(th) * r, -0.002 + Math.sin(th) * r * 0.95], col: PAL.red, w, a: [0.7, 0, 0] };
+          return { p: [s * x, 1.3038 + Math.cos(th) * r, 0.004 + Math.sin(th) * r * 0.95], col: PAL.red, w, a: [0.7, 0, 0] };
         },
         { flip: s < 0 }
       );
@@ -566,14 +566,14 @@
     G = rig.geo();
     G.loft(6, 56, (t, th) => {
       const y = mix(1.046, 1.098, t),
-        p = fit(y, th, 0.01 + 0.0035 * Math.sin(t * PI));
+        p = fit(y, th, mix(0.0135, 0.0105, t) + 0.003 * Math.sin(t * PI));
       return { p, col: PAL.black, w: CK.bodyW(y), a: [0.8, 0, 0], uv: [th / 6.28, t] };
     });
     P.wearGeo(G.build(), dark);
     G = rig.geo();
     G.loft(3, 56, (t, th) => {
       const y = mix(1.066, 1.076, t),
-        p = fit(y, th, 0.0155);
+        p = fit(y, th, 0.0175);
       return { p, col: PAL.red, w: CK.bodyW(y), a: [0.4, 0, 0] };
     });
     // 고름 대신 큰 매듭: 왼쪽 허리
@@ -775,8 +775,8 @@
           ? 0.007
           : Math.abs(p[0]) < 0.2 && p[1] < 0.86 && p[1] > 0.72
             ? 0.01
-            : Math.abs(p[0]) > 0.385 && Math.abs(p[0]) < 0.5
-              ? 0.006
+            : Math.abs(p[0]) > 0.34 && Math.abs(p[0]) < 0.5
+              ? 0.0085 * smooth(0.34, 0.36, Math.abs(p[0]))
               : 0,
       cut: p => p[1] < 0.168
     }

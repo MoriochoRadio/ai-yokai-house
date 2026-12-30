@@ -417,6 +417,7 @@
       this.bonus = false;
       this.envy = 0;
       this.mind.want = null;
+      this.demo = null;
       this.today = { day: this.h.day, useful: 0, bad: 0, acts: [], fb: 0, ev: {}, start: this.belief(), praise: 0, scold: 0 };
       this.s.shy = 0;
       this.s.nerves *= 0.3;
@@ -430,6 +431,7 @@
       const c = this.cat;
       if (c) {
         c.envy = 0;
+        c.demo = null;
         c.mind.want = null;
         c.today = this.catDayLog();
         c.today.start = c.belief();
@@ -464,9 +466,10 @@
         else this.say('morning');
         yield y ? 2.6 : 1.6;
       }
-      while (this.slot < YH.SLOTS) {
+      // 해 질 무렵에 고른 시범도 보여 주고 끝냅니다
+      while (this.slot < YH.SLOTS || this.demo) {
         yield* this.turn();
-        this.slot++;
+        this.slot = Math.min(YH.SLOTS, this.slot + 1);
         this.ui.clock(this.slot / YH.SLOTS);
       }
       this.ui.intent(null, 'seorin');
@@ -550,7 +553,7 @@
       }
       for (;;) {
         const sp = YH.SPOT[YH.ACTS[c.a].where];
-        this.intent = { a: c.a, p: c.p, sure: c.sure, ctx, ans: 0 };
+        this.intent = { a: c.a, p: c.p, sure: c.sure, ctx, ans: 0, at: tries ? -9 : this.t };
         this.ui.intent(this.intent, this.who);
         if (c.demo) {
           this.intent.demo = 1;
@@ -649,7 +652,8 @@
         m = A.m,
         e = r.ev.filter(x => x.kind !== 'nothing').slice(-1)[0] || r.ev[0];
       const extra = this.h.log.slice(-6).find(x => x.t === this.h.t && /broke|slid/.test(x.kind)),
-        k = extra ? extra.kind : e && e.kind;
+        k = extra ? extra.kind : e && e.kind,
+        g = this.main || this;
       if (!k) return;
       const R = REACT[k];
       if (R) {
@@ -664,6 +668,7 @@
         if (r.bad > 0.5) {
           this.focus('mid', 2.6);
           this.sfx('oops');
+          if (g.slot > 0) this.ui.tip('bad');
         } else if (r.good > 0.5) {
           this.focus('mid', 2.2);
           this.sfx('good');
@@ -1168,8 +1173,13 @@
       const y = kind === 'scold' ? -1 : 1,
         w = kind === 'snack' ? 2 : 1;
       this.lastTeach = this.t;
-      let hit = null;
-      if (this.intent && !this.intent.ans && !this.now && kind !== 'pat' && kind !== 'snack') {
+      let hit = null,
+        said = false;
+      const I = !this.now && kind !== 'pat' && kind !== 'snack' ? this.intent : null;
+      // 같은 생각에 두 번 누른 것은 한 번으로 칩니다
+      if (I && I.ans) return false;
+      // 말풍선이 뜨자마자 눌렀다면 그 생각이 아니라 방금 끝난 일에 한 말입니다
+      if (I && (this.t - I.at > 0.35 * g.speed || !this.mind.recent.length)) {
         this.intent.ans = y;
         this.mind.hint(this.intent.ctx, this.intent.a, this.intent.p, y, ear);
         if (y > 0) this.mind.praise++;
@@ -1184,7 +1194,11 @@
         return true;
       }
       if (!this.mind.recent.length) {
-        if (y > 0) this.say('praiseWhat');
+        if (y > 0) {
+          this.say('praiseWhat');
+          said = true;
+        }
+        this.ui.credit(null, y, false, this);
       } else {
         hit = this.mind.feedback(y, { w: w * ear });
         this.ui.credit(hit, y, false, this);
@@ -1217,7 +1231,7 @@
         } else {
           if (calm) m.play(pick(['proud', 'shy', 'nod'], this.rnd));
           else m.flash('shy', 1.6);
-          this.say('praise');
+          if (!said) this.say('praise');
         }
         if (s.shy > 0.92) {
           this.burstShy();
@@ -1261,6 +1275,11 @@
     }
     demoAct(a) {
       if (this.left.show <= 0 || this.mode !== 'day' || this.solo || !YH.CAN[this.who].includes(YH.ACTS[a].id)) return false;
+      if (this.demo) {
+        // 아직 보여 주기 전이면 고른 일만 바꿉니다
+        this.demo = { a };
+        return true;
+      }
       this.left.show--;
       this.ui.left(this.left);
       this.demo = { a };
@@ -1402,6 +1421,7 @@
         v: 1,
         day: this.h.day,
         grow: this.h.plant.grow,
+        dust: this.h.dust,
         mind: this.mind.save(),
         s: this.s,
         album: this.album,
@@ -1418,6 +1438,7 @@
       if (!q || q.v !== 1 || !this.mind.load(q.mind)) return false;
       this.h.day = q.day;
       this.h.plant.grow = q.grow || 0;
+      if (q.dust != null) this.h.dust = q.dust;
       Object.assign(this.s, q.s);
       this.album = q.album || {};
       this.letters = q.letters || [];
@@ -1641,15 +1662,29 @@
   };
 
   // 일기: 문장 틀에 오늘의 실제 값과 바뀐 마음을 끼웁니다
+  // 가장 오래 안 쓴 문장부터 고릅니다. 숫자만 다른 문장은 같은 문장으로 봅니다
+  const dryPick = (book, of) => (a, r) => {
+    const flat = s => s.replace(/\d+/g, '#'),
+      last = a.map(s => {
+        for (let i = (book || []).length - 1; i >= 0; i--) if ((of(book[i]) || []).some(x => flat(x) === flat(s))) return i;
+        return -1;
+      }),
+      m = Math.min(...last);
+    return pick(
+      a.filter((_, i) => last[i] === m),
+      r
+    );
+  };
   YH.diary = (g, T) => {
     const L = [],
       c = T.count,
       r = g.rnd,
       A = YH.ACTS,
       sure = b => (b.sure > 0.5 ? '확실하다.' : b.sure > 0.3 ? '아마 그렇다.' : '아직 잘 모르겠다.');
-    const D = T.day;
+    const D = T.day,
+      dry = dryPick(g.diaries, d => d.L);
     L.push(
-      pick(
+      dry(
         [
           `하숙 ${D}일째. 눈은 안 왔다. 부엌에는 왔다.`,
           `${D}일째 밤. 냉장고 돌아가는 소리가 자장가 같다.`,
@@ -1662,7 +1697,7 @@
         r
       )
     );
-    const one = (...a) => L.push(pick(a, r));
+    const one = (...a) => L.push(dry(a, r));
     if (c.served)
       one(
         `따뜻한 국을 ${c.served}그릇이나 냈다. 내가. 이 손으로.`,
@@ -1724,7 +1759,7 @@
       L.push(
         T.wish.ok
           ? `쪽지에 적힌 ‘${T.wish.text}’를 해냈다. 도장이 ${T.wish.stamps}개다. 세상에서 제일 예쁜 도장이다.`
-          : pick([`‘${T.wish.text}’는 못 지켰다. 쪽지를 뒤집어 놓았다.`, `‘${T.wish.text}’. 내일의 나에게 맡긴다.`], r)
+          : dry([`‘${T.wish.text}’는 못 지켰다. 쪽지를 뒤집어 놓았다.`, `‘${T.wish.text}’. 내일의 나에게 맡긴다.`], r)
       );
     if (T.ev.envy)
       L.push(
@@ -1766,6 +1801,7 @@
   // 나비의 메모: 길게 쓰기 싫어서 몇 줄만. 내용은 역시 실제로 바뀐 마음에서 옵니다
   YH.note = (c, T) => {
     const L = [],
+      dry = dryPick(c.main.diaries, d => d.cat),
       ch = [];
     if (!T.acts.length) return ['잤다.'];
     T.end.forEach((row, ci) =>
@@ -1786,13 +1822,13 @@
     }
     if (!L.length)
       L.push(
-        pick(
+        dry(
           ['배운 거 없음. 이미 완벽함.', '오늘은 쉬는 날로 정함. 내가.', '새로 안 것: 없음. 낮잠: 있음.', '어제랑 같음. 어제가 좋았으므로 문제없음.'],
           c.rnd
         )
       );
     L.push(
-      pick(
+      dry(
         c.s.trust > 0.5
           ? [
               '이 집, 나쁘지 않다.',

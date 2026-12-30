@@ -138,7 +138,7 @@
           h.map(x => `‘${YH.ACTS[x.a].name}, ${how(w, x.p)}’`).join('와 ') +
           (hint ? ' 생각에 붙었어요' : '에 붙었어요') +
           ear
-        : '아직 한 일이 없어서 붙을 데가 없어요';
+        : '방금 한 일이 없어서 붙을 데가 없어요';
       box.append(d);
       while (box.children.length > 2) box.firstChild.remove();
       setTimeout(() => d.remove(), 2800);
@@ -193,11 +193,19 @@
   }
   function tip(k) {
     if (!TIPS[k] || seenTips[k] || (!/cat|wish/.test(k) && G && G.h.day > 2)) return;
-    seenTips[k] = 1;
-    set.tips = seenTips;
-    keepSet();
+    seenTips[k] = 1; // 하루가 저장될 때 함께 남깁니다. 도중에 닫으면 다시 알려 줘야 하니까요
     tipQ.push(k);
     nextTip();
+  }
+  function shutTip() {
+    $('#tip').hidden = true;
+    tipNow = null;
+    nextTip();
+  }
+  function freshTips() {
+    seenTips = {};
+    set.tips = {};
+    keepSet();
   }
   function nextTip() {
     if (tipNow || !tipQ.length) return;
@@ -397,6 +405,11 @@
   // ---- 가르치기 ----
   function teach(k) {
     if (!playing || G.mode !== 'day' || $('#sheet').open) return;
+    // 안내를 읽다가 바로 버튼을 누르면 안내를 덮고 그대로 이어 갑니다
+    if (tipNow) {
+      shutTip();
+      if (k !== 'show' && !G.picked.intent && !G.picked.mind.recent.length) return;
+    }
     if (S) S.wake();
     const b = $(`#teach [data-t="${k}"]`);
     if (b) {
@@ -451,6 +464,8 @@
       cam,
       ui,
       save: s => {
+        set.tips = seenTips;
+        keepSet();
         if (!store.set(KEY, s)) toast('이 브라우저에는 저장할 수 없어요. 창을 닫으면 사라져요');
       },
       rnd: q.has('seed') ? CK.rand(+q.get('seed')) : Math.random
@@ -458,7 +473,15 @@
     G.speed = +q.get('speed') || set.speed;
     G.sound = S;
     G.snap = true;
-    if (save) G.unpack(save);
+    if (save)
+      try {
+        G.unpack(save);
+      } catch (e) {
+        // 읽을 수 없는 저장은 옆에 치워 두고 새로 시작합니다
+        console.warn(e);
+        store.set(KEY + '-old', save);
+        return newGame(null);
+      }
     G.A.m.pose = 'clasp';
     G.A.m.mood = 'happy';
     YH.game = G;
@@ -652,7 +675,7 @@
     if (G.mode === 'day') {
       goals();
       place();
-      if ((sayT -= dt * G.speed) <= 0) $('#say').hidden = true;
+      if (!G.hold && (sayT -= dt * G.speed) <= 0) $('#say').hidden = true;
     }
     const dark = photo ? studio.set.night : G.mode === 'night';
     if (S) S.tick(dark);
@@ -734,7 +757,7 @@
       store.del(KEY);
       store.del(PIC);
       for (const k in pics) delete pics[k];
-      seenTips = {};
+      freshTips();
       newGame(null);
       G.worn = set.style;
     }
@@ -812,7 +835,8 @@
       open('diary');
     } else if (d.act != null) {
       $('#demo').hidden = true;
-      if (G.picked.demoAct(+d.act)) toast(`${josa(YH.ACTS[+d.act].name, '을', '를')} ${how(G.sel, 0)} 하는 법을 보여 줄게요`);
+      if (G.picked.demoAct(+d.act))
+        toast(`${G.picked.now ? '지금 하는 일이 끝나면 ' : ''}${josa(YH.ACTS[+d.act].name, '을', '를')} ${how(G.sel, 0)} 하는 법을 보여 줄게요`);
     } else if (d.style) {
       set.style = d.style;
       keepSet();
@@ -834,12 +858,11 @@
       if (confirm('서린의 기억, 일기, 앨범을 모두 지울까요? 되돌릴 수 없어요.')) {
         store.del(KEY);
         store.del(PIC);
+        freshTips();
         location.reload();
       }
     } else if (t.closest('#tip')) {
-      $('#tip').hidden = true;
-      tipNow = null;
-      nextTip();
+      shutTip();
     }
   });
   document.addEventListener('input', e => {
@@ -864,7 +887,10 @@
     }
     const k = { 1: 'praise', 2: 'scold', 3: 'show', 4: 'snack' }[e.key];
     if (k) teach(k);
-    else if (e.key === 'Escape') {
+    else if (tipNow && /^(Enter| |Escape)$/.test(e.key) && !$('#sheet').open && (e.key === 'Escape' || document.activeElement === document.body)) {
+      e.preventDefault();
+      shutTip();
+    } else if (e.key === 'Escape') {
       $('#demo').hidden = true;
       if (openName) {
         e.preventDefault();
