@@ -1,0 +1,34 @@
+// 옷 도구: 저고리, 소매, 깃, 치마, 앞치마, 버선. 좌표는 바탕 기준입니다.
+(function (root) {
+  'use strict';
+  const CK = root.CK, V = CK.V, { mix, smooth, clamp, curve } = CK;
+  // 몸통 단면. 옷마다 품을 더할 수 있습니다
+  const RX = curve([[.80, .165], [.95, .150], [1.0, .134], [1.045, .112], [1.09, .102], [1.13, .107], [1.17, .117], [1.21, .125], [1.25, .131], [1.285, .128], [1.31, .110], [1.33, .083], [1.35, .058], [1.37, .050]]);
+  const ZF = curve([[.80, .10], [.95, .108], [1.0, .114], [1.09, .121], [1.13, .126], [1.17, .137], [1.205, .144], [1.235, .139], [1.27, .114], [1.30, .089], [1.33, .066], [1.35, .045], [1.37, .038]]);
+  const ZB = curve([[.80, -.13], [.95, -.105], [1.0, -.075], [1.05, -.042], [1.09, -.028], [1.13, -.032], [1.17, -.046], [1.21, -.058], [1.26, -.066], [1.30, -.067], [1.33, -.062], [1.35, -.056], [1.37, -.052]]);
+  const ring = CK.torso = (y, th, k) => { k = k || 0; const f = ZF(y) + k, b = ZB(y) - k, c = (f + b) / 2 - .01, s = Math.sin(th), q = Math.cos(th), e = q > 0 ? .80 : .92; return [Math.sign(s) * Math.pow(Math.abs(s), e) * (RX(y) + k), y, c + (q > 0 ? (f - c) : (c - b)) * q]; };
+  const front = CK.torsoZ = (x, y, k) => { k = k || 0; const f = ZF(y) + k, b = ZB(y) - k, c = (f + b) / 2 - .01, s = Math.pow(Math.min(1, Math.abs(x) / (RX(y) + k)), 1 / .80); return c + (f - c) * Math.sqrt(Math.max(0, 1 - s * s)); };
+  const body = CK.bodyW = y => { const a = [['Hips', smooth(1.03, .97, y)], ['Spine', smooth(.96, 1.03, y) * smooth(1.13, 1.07, y)], ['Chest', smooth(1.07, 1.13, y) * smooth(1.25, 1.18, y)], ['UpperChest', smooth(1.18, 1.25, y) * smooth(1.40, 1.35, y)], ['Neck', smooth(1.35, 1.40, y)]]; return a; };
+  CK.onBody = (x, y, k) => [x, y, front(x, y, k)];
+
+  // 윗옷 몸판. vneck(x, y)가 참인 앞쪽은 비웁니다
+  CK.top = (G, o) => { const nt = 30, ns = 48, y0 = o.y0, y1 = o.y1, hole = (x, y, z) => z > 0 && o.vneck && o.vneck(x, y); const rows = [], pts = []; for (let i = 0; i <= nt; i++) { const y = mix(y0, y1, i / nt), row = [], pr = []; for (let k = 0; k <= ns; k++) { const th = (k % ns) / ns * Math.PI * 2, p = ring(y, th, (o.ease || .004) + (o.flare || 0) * smooth(y0 + .05, y0, y)); let w = body(y); const ax = Math.abs(p[0]), sh = smooth(.095, .135, ax) * smooth(1.22, 1.28, y); if (sh > 0) { const s = p[0] > 0 ? 'L' : 'R'; w = w.map(q => [q[0], q[1] * (1 - sh * .6)]); w.push([s + '_UpperArm', sh * .6]); } row.push(G.vert(p, [k / ns, i / nt], o.col(p), w, [1, smooth(1.24, 1.12, y) * smooth(1.05, 1.12, y) * (Math.cos(th) > 0 ? -.12 : 0), 0])); pr.push(p); } rows.push(row); pts.push(pr); } G.grid(rows, false, (r, k) => { const p = pts[r][k], q = pts[r + 1][(k + 1) % (ns + 1)]; return hole((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, p[2]); }); };
+  // 소매. s=1 왼팔. drop(t) 아래로 늘어지는 깊이, r(t) 윗부분 굵기
+  CK.sleeve = (G, s, o) => { const S = s > 0 ? 'L' : 'R', x0 = o.x0 == null ? .088 : o.x0, x1 = o.x1 || .555, nt = 26, ns = 20; const f = (t, th, inner) => { const x = mix(x0, x1, t), c = Math.cos(th), si = Math.sin(th), r = o.r(t) - (inner || 0), d = o.drop(t) - (inner || 0), y = 1.304 - .009 * t + (c > 0 ? c * r : c * d), z = .004 - .016 * smooth(.3, 1, t) + si * r * (o.flat || 1) * (c < 0 ? mix(1, .72, c * c * clamp(d / r - 1, 0, 1)) : 1); const e = smooth(.285, .365, x), a = smooth(.08, .16, x), w = [['UpperChest', (1 - a) * (1 - e)], [S + '_USleeve', a * (1 - e)], [S + '_LSleeve', e]]; return { p: [s * x, y, z], uv: [th / 6.2832, t], col: o.col(t), w, a: [1, c < -.3 ? -.1 : 0, 0] }; }; G.loft(nt, ns, (t, th) => f(t, th, 0), { flip: s < 0 }); if (o.lining) { G.loft(5, ns, (u, th) => Object.assign(f(1 - u * .28, th, .003 + u * .004), { col: o.lining, a: [0, -.6, 0] }), { flip: s < 0 }); } };
+  CK.sleeveBones = rig => { for (const S of ['L', 'R']) { rig.addBone(S + '_USleeve', S + '_UpperArm', rig.rest[S + '_UpperArm']); rig.addBone(S + '_LSleeve', S + '_LowerArm', rig.rest[S + '_LowerArm']); } };
+  // 치마. y0 허리, y1 밑단
+  const SK = CK.skirtR = o => { const w = curve(o.profile || [[0, .104], [.05, .118], [.16, .172], [.4, .222], [.7, .262], [1, .29]]); return (t, th, k) => { const r = w(t) + (k || 0), y = mix(o.y0, o.y1, t), n = o.pleats || 16, a = (o.deep || .012) * smooth(.02, .5, t), wv = Math.cos(th * n + Math.sin(th * 3) * .5), pl = a * (Math.sign(wv) * Math.pow(Math.abs(wv), .7)), zc = mix((ZF(o.y0) + ZB(o.y0)) / 2, -.005, smooth(0, .3, t)), zr = mix(.78, .96, smooth(0, .3, t)); return [Math.sin(th) * (r + pl), y, zc + Math.cos(th) * (r + pl) * zr]; }; };
+  const skirtW = y => [['Spine', smooth(1.02, 1.08, y)], ['Hips', smooth(1.08, 1.02, y)]];
+  CK.skirt = (G, o) => { const f = SK(o), nt = o.nt || 22, ns = o.ns || 112; G.loft(nt, ns, (t, th) => { const p = f(t, th); return { p, uv: [th / 6.2832, t], col: o.col(t, th), w: skirtW(p[1]), a: [1, -.10 * smooth(.35, 0, t), 0] }; }, { flip: true }); if (o.lining) G.loft(3, ns, (t, th) => { const p = f(1 - t * .3, th, -.004); return { p, uv: [0, 0], col: o.lining, w: skirtW(p[1]), a: [0, -.6, 0] }; }, { flip: true }); };
+  // 치마 위에 얹는 앞판
+  CK.panel = (G, o) => { const f = SK(o.skirt), rows = [], nt = o.nt || 16, ns = o.ns || 26; for (let i = 0; i <= nt; i++) { const row = [], u = i / nt, t = mix(o.t0, o.t1, u); for (let k = 0; k <= ns; k++) { const s = k / ns * 2 - 1, half = o.half(u), th = s * half, sag = o.round ? o.round * (Math.pow(Math.abs(s), 3)) * smooth(.6, 1, u) : 0, sm = Object.assign({}, o.skirt), p = f(t - sag, th, 0), r = CK.skirtR(Object.assign({}, o.skirt, { deep: (o.skirt.deep || .012) * .45 }))(t - sag, th, (o.off || .008) + .006 * smooth(0, .4, u)); row.push(G.vert(r, [k / ns, u], typeof o.col === 'function' ? o.col(u, s) : o.col, skirtW(p[1]), [1, 0, 0])); } rows.push(row); } G.grid(rows, true); return rows; };
+  // 허리끈처럼 몸통을 한 바퀴 도는 띠
+  CK.belt = (G, o) => { G.loft(4, 40, (t, th) => { const y = mix(o.y0, o.y1, t), p = ring(y, th, o.off + (t > .1 && t < .9 ? .002 : -.002)); return { p, col: o.col, w: body(y), a: [.8, 0, 0], uv: [th / 6.28, t] }; }); };
+  // 매듭과 리본
+  CK.bow = (G, o) => {
+    const c = o.at, up = V.norm(o.up), rt = V.norm(o.right), dn = V.cross(rt, up), P = (a, b, h) => V.add(c, V.add(V.mul(rt, a * o.size), V.add(V.mul(dn, b * o.size), V.mul(up, h * o.size))));
+    // 고리: 매듭에서 나가 부풀었다가 뒤로 돌아오는 납작한 물방울
+    for (const s of o.loops || [-1, 1]) G.loft(16, 14, (t, th) => { const a = t * Math.PI, x = .06 + 1.08 * (1 - Math.cos(a)) / 2, w = Math.pow(Math.sin(a), .75) * mix(.18, .50, smooth(0, .75, t)) + .05 * (1 - t), h = Math.pow(Math.sin(a), .8) * .24 + .03, y = -.10 * Math.sin(x * 2.2), cs = Math.cos(th), sn = Math.sin(th); return { p: P(s * x, y + sn * w, .14 + cs * h - .06 * x), uv: [th / 6.28, t], col: cs < -.1 ? o.dark : CK.mixc(o.col, o.dark, .55 * Math.pow(Math.max(0, 1 - x * 1.6), 2)), w: o.w, a: [.9, 0, 0] }; }, { flip: s > 0 });
+    CK.ball(G, P(0, -.01, .17), [o.size * .17, o.size * .20, o.size * .16], { col: o.col, w: o.w, a: [.9, 0, 0], nt: 8, ns: 12 });
+  };
+})(typeof self !== 'undefined' ? self : globalThis);
