@@ -10,7 +10,7 @@
       const o = this.o; for (let i = 0; i < this.j.length; i++) {
         const j = this.j[i], pa = j.b.parent; pa.updateWorldMatrix(false, false); pa.getWorldQuaternion(q0); v0.copy(j.b.position).applyMatrix4(pa.matrixWorld); // 뿌리
         const aim = v1.copy(j.ax).applyQuaternion(q0).multiplyScalar(j.len).add(v0); if (!j.p || j.p.distanceTo(aim) > .6) { j.p = aim.clone(); j.v.set(0, 0, 0); }
-        const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n, soft = o.stiff * (1 - .45 * i / this.j.length); for (let k = 0; k < n; k++) { v2.copy(aim).sub(j.p).multiplyScalar(soft); v2.y -= o.grav; if (wind) { v2.x += wind.x * o.wind * (1 + .6 * Math.sin(t * 2.3 + i)); v2.z += wind.z * o.wind * (1 + .6 * Math.sin(t * 1.7 + i * 1.3)); } j.v.addScaledVector(v2, h).multiplyScalar(Math.exp(-o.drag * h)); j.p.addScaledVector(j.v, h); v3.copy(j.p).sub(v0); const l = v3.length() || 1; j.p.copy(v0).addScaledVector(v3, j.len / l); if (o.hit) o.hit(j.p, i); }
+        const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n, soft = o.stiff * (1 - .45 * i / this.j.length); for (let k = 0; k < n; k++) { v2.copy(aim).sub(j.p).multiplyScalar(soft); v2.y -= o.grav; if (wind) { v2.x += wind.x * o.wind * (1 + .6 * Math.sin(t * 2.3 + i)); v2.z += wind.z * o.wind * (1 + .6 * Math.sin(t * 1.7 + i * 1.3)); } j.v.addScaledVector(v2, h).multiplyScalar(Math.exp(-o.drag * h)); j.p.addScaledVector(j.v, h); v3.copy(j.p).sub(v0); const l = v3.length() || 1; v3.multiplyScalar(1 / l); if (o.limit) { v2.copy(aim).sub(v0).normalize(); const c = v3.dot(v2), L = Math.cos(o.limit); if (c < L) { q1.setFromUnitVectors(v2, v3); const a = Math.acos(clamp(c, -1, 1)); q2.identity().slerp(q1, o.limit / a); v3.copy(v2).applyQuaternion(q2); j.v.multiplyScalar(.6); } } j.p.copy(v0).addScaledVector(v3, j.len); if (o.hit) o.hit(j.p, i); }
         v3.copy(j.p).sub(v0).normalize(); q1.copy(q0).invert(); v3.applyQuaternion(q1); q2.setFromUnitVectors(j.ax, v3); j.b.quaternion.copy(q2); j.b.updateMatrixWorld(true);
       }
     }
@@ -40,7 +40,7 @@
       const yaw = Math.atan2(2 * (hq.w * hq.y + hq.x * hq.z), 1 - 2 * (hq.y * hq.y + hq.x * hq.x)); let dy = yaw - (this.yaw == null ? yaw : this.yaw); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.yaw = yaw; this.twist += -dy * .8; this.twist *= Math.exp(-dt * 5); 
       const c = this.cloth, rest = R.rest.Hips[1], drop = Math.max(0, rest - B.Hips.position.y); c.sk1.value.set(this.sway.x, this.sway.y, clamp(this.twist, -.6, .6), Math.min(1, this.swayV.length() * 1.2 + (this.stir || 0))); c.sk0.value.z = drop; c.sk0.value.w = drop * 1.1; c.skT.value = this.t;
       for (const S of ['L', 'R']) { v1.set(0, 0, 0); const kn = B[S + '_LowerLeg'].getWorldPosition(v1); B.Hips.worldToLocal(kn); const r = R.rest[S + '_LowerLeg'], hr = R.rest.Hips; const dz = kn.z - (r[2] - hr[2]); c['leg' + S].value.set(r[0], 0, r[2] + .1, clamp(dz, 0, .22) * .55); }
-      for (const s of this.springs) s.step(dt, wind, this.t);
+      if (this.spec.live) this.spec.live(this, dt); for (const s of this.springs) s.step(dt, wind, this.t);
       B.Head.updateWorldMatrix(true, false); m0.copy(B.Head.matrixWorld); const hr = R.rest.Head; m0.multiply(new THREE.Matrix4().makeTranslation(this.headC[0] - hr[0], this.headC[1] - hr[1], this.headC[2] - hr[2])); this.headInv.value.copy(m0).invert(); this.group.updateMatrixWorld(true);
     }
   };

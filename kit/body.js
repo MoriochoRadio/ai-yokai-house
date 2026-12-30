@@ -105,7 +105,7 @@
       this.decoA.set(e.blush, e.hatch, e.gloom);
     }
   };
-  // 몸 피부. spec.socks: 색 또는 { y, color, band }, spec.tuck(p): 옷 속에 숨은 살을 안으로 물리는 깊이(바탕 좌표)
+  // 몸 피부. spec.socks: 색 또는 { y, color, band }, spec.tuck(p): 옷 속에 숨은 살을 안으로 물리는 깊이(바탕 좌표), spec.cut(p)가 참이면 그 살을 지움(신발 속 발 등)
   CK.skinBody = (rig, spec, group) => {
     const p = part(rig, 'body', [1, 1, 1], .8), m = CK.toon({ map: CK.tex(CK.skinTone('body', spec.skin)), tint: 1, shade: spec.skin.shade, line: spec.skin.line, edge: .02, soft: .03, rim: .3, flat: 1 }), P = p.g.attributes.position, N = p.g.attributes.normal, A = p.g.attributes.aux, C = p.g.attributes.color, h = rig.rest.Head, so = typeof spec.socks === 'string' ? { y: .19, color: spec.socks } : spec.socks;
     for (let i = 0; i < p.n; i++) {
@@ -113,6 +113,7 @@
       if (so && q[1] < so.y) { A.setZ(i, 1); C.setXYZ(i, ...CK.hex(so.color)); const f = so.fat || 0; P.setXYZ(i, P.getX(i) + N.getX(i) * f, y + N.getY(i) * f, P.getZ(i) + N.getZ(i) * f); }
       const k = spec.tuck ? spec.tuck(q) : 0; if (k) { P.setXYZ(i, P.getX(i) - N.getX(i) * k, y - N.getY(i) * k, P.getZ(i) - N.getZ(i) * k); A.setX(i, 0); }
     }
+    if (spec.cut) { const I = p.g.index.array, J = []; for (let t = 0; t < I.length; t += 3) if (![I[t], I[t + 1], I[t + 2]].every(v => spec.cut(p.raw.subarray(v * 3, v * 3 + 3)))) J.push(I[t], I[t + 1], I[t + 2]); p.g.setIndex(J); }
     CK.pair(p.g, m, rig.skel, group); return p;
   };
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -105,7 +105,7 @@
         // 머릿결: 가닥마다 다른 가는 결과, 가장자리로 갈수록 짙은 색
         float hid = floor(vA.z + .5), r1 = fract(sin(hid * 78.233) * 437.585), su = vUv.x * (9. + 4. * r1) + r1 * 20. + sin(vUv.y * 5. + r1 * 9.) * .5, st = sin(su) * .5 + sin(su * 2.3 + r1 * 5.) * .5;
         float thin = smoothstep(.62, .95, st) * smoothstep(.02, .25, vUv.y) * (1. - .5 * smoothstep(.85, 1., vUv.y)), wide = smoothstep(.55, 1., abs(vUv.x * 2. - 1.));
-        col = mix(col, col * strand, clamp(thin * .75 + wide * .55, 0., 1.)); col = mix(col, col * 1.06, smoothstep(.55, .95, -st) * lit);
+        float near = clamp(1.25 - .22 * length(cameraPosition - vW), .30, 1.); col = mix(col, col * strand, clamp(thin * .75 + wide * .55, 0., 1.) * near); col = mix(col, col * 1.06, smoothstep(.55, .95, -st) * lit);
         float jitter = fract(sin(hid * 12.9898) * 437.585) - .5;
         float ctr = .74 + vh.y * .35 + jitter * .055 - zig * .045, wid = (.062 + .030 * r1) * (1. - .75 * zig * zig) + .006;
         float band = smoothstep(wid, wid * .30, abs(el - ctr)) * smoothstep(.0, .35, dot(N, Vw)) * step(.0, vA.y + .1);

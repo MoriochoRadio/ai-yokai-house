@@ -53,7 +53,7 @@
     }
     baseMood() { const s = this.s; return s.nerves > .55 ? 'sad' : s.shy > .55 ? 'shy' : s.heat > .75 ? 'sleepy' : s.trust > .5 ? 'happy' : 'calm'; }
     *eat(b) { this.h.eat(); this.ui.eat(b); this.sfx(b.frozen ? 'ice' : 'cup'); this.A.m.look = this.camP.clone(); yield 1; }
-    *react(r) { const A = this.A, m = A.m, e = r.ev.filter(x => x.kind !== 'nothing').slice(-1)[0] || r.ev[0]; const extra = this.h.log.slice(-6).find(x => x.t === this.h.t && /broke|slid/.test(x.kind)), k = extra ? extra.kind : e && e.kind; if (!k) return; const R = REACT[k]; if (R) { A.free(); m.look = this.camP.clone(); const sp = Math.abs(Math.cos(this.A.yaw)); m.play(R[0]); m.flash(R[1], 2.2); if (r.bad > .5) { this.focus('mid', 2.6); this.sfx('oops'); } else if (r.good > .5) { this.focus('mid', 2.2); this.sfx('good'); } } this.say(k); yield 1.5; }
+    *react(r) { const A = this.A, m = A.m, e = r.ev.filter(x => x.kind !== 'nothing').slice(-1)[0] || r.ev[0]; const extra = this.h.log.slice(-6).find(x => x.t === this.h.t && /broke|slid/.test(x.kind)), k = extra ? extra.kind : e && e.kind; if (!k) return; const R = REACT[k]; if (R) { A.free(); m.look = this.camP.clone(); if (A.z < 0) { A.face = A.x > .9 ? -.35 : A.x < -.9 ? .35 : 0; yield .28; } m.play(R[0]); m.flash(R[1], 2.2); if (r.bad > .5) { this.focus('mid', 2.6); this.sfx('oops'); } else if (r.good > .5) { this.focus('mid', 2.2); this.sfx('good'); } } this.say(k); yield 1.5; }
 
     // ---- 몸으로 하기 ----
     *perform(id, p) {
@@ -111,11 +111,12 @@
       K.can.visible = !!this.canOn && !!this.canP; if (this.canP) { K.can.position.set(this.canP.x, this.canP.y, this.canP.z); K.can.rotation.set(0, .35, -this.canP.tilt * .75); } K.pop.visible = !!this.popOn; if (this.popOn) { const R = A.P.bones.R_Hand; R.updateWorldMatrix(true, false); K.pop.position.set(-.075, .0, .03).applyMatrix4(R.matrixWorld); const hd = A.head(); K.pop.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(hd.x - K.pop.position.x, hd.y - .03 - K.pop.position.y, hd.z - K.pop.position.z).multiplyScalar(.7).add(V3(0, .10, 0)).normalize()); } K.door.rotation.y += ((this.doorOn ? -1.5 : 0) - K.door.rotation.y) * (1 - Math.exp(-dt * 8));
     }
     camera(dt, aspect) {
-      const a = aspect || 1.6, tall = a < .9, A = this.A, hd = V3(A.x, 1.62, A.z); if (this.shotT > 0) { this.shotT -= dt; if (this.shotT <= 0) this.shot = 'room'; } let P, L, F = 30; const back = A.z < 0;
+      const a = aspect || 1.6, tall = a < .9, A = this.A, hd = V3(A.x, 1.62, A.z); if (this.shotT > 0) { this.shotT -= dt; if (this.shotT <= 0) this.shot = 'room'; } else this.shot = this.now && !A.path.length && A.z < -.5 && Math.cos(A.yaw) < 0 ? 'work' : 'room'; let P, L, F = 30; const back = A.z < 0;
       if (this.mode === 'title') { P = V3(A.x + .55 + Math.sin(this.t * .3) * .05, 1.52, A.z + (tall ? 2.5 : 2.2)); L = V3(A.x + (tall ? 0 : -.42), tall ? 1.30 : 1.36, A.z); F = tall ? 32 : 28; }
       else if (this.shot === 'close') { P = V3(A.x + .35, 1.58, Math.min(4.2, A.z + (tall ? 2.35 : 1.95))); L = V3(A.x, tall ? 1.36 : 1.42, A.z); F = 28; }
+      else if (this.shot === 'work') { const side = A.x < .1 ? 1 : -1, k = tall ? 1.45 : 1; P = V3(clamp(A.x + side * 1.85 * k, -2.3, 2.3), 1.58, A.z + .95 * k + (tall ? .5 : 0)); L = V3(A.x - side * .10, tall ? 1.05 : 1.14, A.z - .10); F = tall ? 38 : 33; }
       else if (this.shot === 'mid') { P = V3(A.x * .8, 1.55, A.z + (tall ? 4.0 : 3.0)); L = V3(A.x, tall ? 1.08 : 1.18, A.z); F = 30; }
-      else { const d = tall ? 5.6 : 4.45; P = V3(A.x * .55 + .10, 1.72, d - .4 + Math.min(.4, Math.max(0, A.z * .3))); L = V3(A.x * (tall ? .92 : .72) + .06, tall ? 1.0 : 1.05, -.35 + A.z * .35); F = tall ? 32 : 30; }
+      else { const d = tall ? 5.4 : 4.1; P = V3(A.x * .55 + .10, 1.72, d - .4 + Math.min(.4, Math.max(0, A.z * .3))); L = V3(A.x * (tall ? .92 : .72) + .06, tall ? 1.0 : 1.05, -.35 + A.z * .35); F = tall ? 32 : 30; }
       if (this.mode === 'night') { P = V3(A.x + .3, 1.56, A.z + (tall ? 2.9 : 2.5)); L = V3(A.x + (tall ? 0 : -.5), tall ? 1.05 : 1.36, A.z); F = 30; }
       const k = 1 - Math.exp(-dt * (this.snap ? 99 : 2.6)); this.snap = false; this.camP.lerp(P, k); this.camL.lerp(L, k); this.camF += (F - this.camF) * k; const c = this.cam; c.fov = this.camF; c.aspect = a; c.position.copy(this.camP); c.lookAt(this.camL); c.updateProjectionMatrix(); if (this.mode !== 'day') { A.m.look = this.camP.clone(); }
     }

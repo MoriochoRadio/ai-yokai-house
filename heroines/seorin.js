@@ -1,5 +1,5 @@
 // 서린: 설녀. 은빛 머리, 어깨가 드러나는 몸에 붙는 저고리, 옆이 트인 치마, 하숙집 앞치마와 바보털.
-// 옷장: CK.seorin('hime' | 'pony' | 'wave')로 머리와 옷을 바꿉니다. 기본은 히메컷.
+// 옷장: CK.seorin('hime' | 'pony' | 'wave')로 머리와 옷을 바꿉니다. 기본은 물결 머리.
 (function (root) {
   'use strict';
   const CK = root.CK, V = CK.V, { mix, smooth, curve, shell, fit } = CK, PI = Math.PI, RAD = PI / 180, HEAD = () => [['Head', 1]];
@@ -17,9 +17,9 @@
   const chainsFor = st => rig => {
     const o = [{ names: rig.chain('ahoge', 'Head', [[.008, 1.648, .014], [.03, 1.674, .026], [.055, 1.672, .042]]), stiff: 160, drag: 5, grav: .2 }, { names: rig.chain('bang', 'Head', [[0, 1.555, .118], [0, 1.52, .120]]), stiff: 460, drag: 12, grav: .1, wind: .25 }];
     for (const [S, s] of [['sideL', 1], ['sideR', -1]]) o.push({ names: rig.chain(S, 'Head', [[s * .110, 1.50, .050], [s * .108, 1.455, .050], [s * .104, 1.40, .052]]), stiff: 200, drag: 9, grav: .3, wind: .5 });
-    if (st.hair !== 'pony') for (let c = 0; c < 5; c++) o.push({ names: rig.chain('bk' + c, 'Head', BY.map(y => drop(1 - c / 2, y))), stiff: 46, drag: 5, grav: 1.4, body: .020 });
-    if (st.hair !== 'pony') for (const [S, s] of [['longL', 1], ['longR', -1]]) o.push({ names: rig.chain(S, 'Head', LONG(s)), stiff: 60, drag: 6, grav: 1.4, body: .014 });
-    if (st.hair === 'pony') { o.push({ names: rig.chain('tail', 'Head', TAIL.slice(1)), stiff: 46, drag: 4, grav: 1.8, body: .03 }); }
+    if (st.hair !== 'pony') for (let c = 0; c < 5; c++) o.push({ names: rig.chain('bk' + c, 'Head', BY.map(y => drop(1 - c / 2, y))), stiff: 70, drag: 7, grav: 1.4, body: .020, limit: .42 });
+    if (st.hair !== 'pony') for (const [S, s] of [['longL', 1], ['longR', -1]]) o.push({ names: rig.chain(S, 'Head', LONG(s)), stiff: 75, drag: 8, grav: 1.4, body: .014, limit: .40 });
+    if (st.hair === 'pony') { o.push({ names: rig.chain('tail', 'Head', TAIL.slice(1)), stiff: 50, drag: 5, grav: 1.8, body: .03, limit: .7 }); }
     o.push({ names: rig.chain('gor', 'Chest', GO), stiff: 55, drag: 5, grav: 1.5 }); return o;
   };
   const GO = [[-.050, 1.155, .126], [-.054, 1.10, .122], [-.058, 1.045, .118], [-.062, .985, .120], [-.066, .925, .126]];
@@ -28,10 +28,10 @@
   function himeHair(rig, P, st) {
     const wavy = st.hair === 'wave'; let G = rig.geo(); CK.cap(G, curve([[0, 34], [40, 26], [62, 0], [80, -14], [110, -40], [180, -55]]), y => tone(y), .006);
     const back = CK.webbed([0, 1, 2, 3, 4].map(c => [0, 1, 2, 3, 4].map(i => 'bk' + c + i)), [.5, .625, .75, .875, 1], 'Head');
-    const lane = (u0, k) => { const az = mix(70, 290, u0), a = signed(az), v = 1 - 2 * u0; return CK.path([shell(a, 86, .016 + k), shell(a, 64, .025 + k), shell(a, 36, .032 + k), shell(a, 6, .032 + k), ...BY.map(y => { const p = drop(v, y); if (k) p[2] -= k; if (wavy) { const w = smooth(1.36, 1.10, y) * .026; p[0] += w * Math.sin(y * 24 + v * 4); p[2] += w * .5 * Math.cos(y * 24 + v * 3); } return p; })]); };
+    const lane = (u0, k) => { const az = mix(70, 290, u0), a = signed(az), v = 1 - 2 * u0; return CK.path([shell(a, 86, .016 + k), shell(a, 64, .025 + k), shell(a, 36, .032 + k), shell(a, 6, .032 + k), ...BY.map(y => { const p = drop(v, y); if (k) p[2] -= k; if (wavy) { const w = smooth(1.42, 1.10, y) * .034; p[0] += w * Math.sin(y * 25 + v * 3); p[2] += w * .5 * Math.cos(y * 24 + v * 3); } return p; })]); };
     const memo = {}, L = (u, k) => memo[u.toFixed(4) + k] || (memo[u.toFixed(4) + k] = lane(u, k)), outB = (u, t, p) => t < .4 ? CK.outOf(p) : V.norm(V.lerp(CK.outOf(p), [Math.sin((1 - 2 * u) * PI / 2) * .9, 0, -Math.cos((1 - 2 * u) * PI / 2)], smooth(.4, .55, t)));
     const colB = t => CK.mixc(tone(mix(1.63, 1.40, smooth(0, .5, t))), PAL.tip, smooth(.60, 1.02, t) * .85);
-    CK.curtain(G, { n: wavy ? 21 : 27, seg: 4, nt: wavy ? 54 : 44, vary: 1, seed: 3, at: (u, t) => L(u, 0)(t), out: outB, bulge: wavy ? .0058 : .0040, thick: .010, jag: wavy ? .10 : .003, notch: wavy ? .10 : .004, col: colB, w: back, id: 10 });
+    CK.curtain(G, { n: wavy ? 21 : 27, seg: 4, nt: wavy ? 54 : 44, vary: 1, seed: 3, at: (u, t) => L(u, 0)(t), out: outB, bulge: wavy ? .0058 : .0040, thick: .010, jag: wavy ? .16 : .003, notch: wavy ? 0 : .004, taper: wavy ? .92 : 0, taperFrom: .60, col: colB, w: back, id: 10 });
     P.hair(G.build(), HAIRMAT); G = rig.geo(); let id = 60;
     // 앞머리
     const cut = 1.5045, bang = u => { const az = mix(47, -47, u); return CK.path([shell(az * .9, 84, .017), shell(az, 64, .026), shell(az, 42, .032), shell(az, 18, .034), [shell(az, -6, .029)[0], cut + .004 * Math.pow(Math.abs(az) / 47, 2), shell(az, -6, .029)[2]]]); };
@@ -40,11 +40,11 @@
     id = 80;
     // 볼 옆머리: 턱 높이에서 일자로
     for (const s of [1, -1]) {
-      const S = s > 0 ? 'sideL' : 'sideR', y1 = wavy ? 1.385 : 1.402, side = u => { const az = mix(43, 82, u) * s; return CK.path([shell(az * .9, 82, .018), shell(az, 60, .029), shell(az, 32, .037), shell(az, 4, .036), V.add(shell(az, 4, .033), [-s * .004, -.055, .001]), [shell(az, 4, .028)[0] * .96, y1, shell(az, 4, .028)[2] + .002]]); };
-      CK.curtain(G, { n: 5, seg: 4, nt: 26, vary: .8, seed: 5, flip: s < 0, at: (u, t) => side(u)(t), out: (u, t, p) => V.norm(V.lerp(CK.outOf(p), V.norm([p[0], 0, p[2] + .01]), smooth(.5, .8, t))), bulge: .0038, thick: .007, jag: wavy ? .12 : 0, notch: wavy ? .10 : .003, col: t => CK.mixc(tone(mix(1.63, 1.46, t)), PAL.tip, smooth(.62, 1.05, t) * .6), w: CK.joined([S + 0, S + 1, S + 2], [.66, .82, 1], 'Head'), id }); id += 6;
+      const S = s > 0 ? 'sideL' : 'sideR', y1 = wavy ? 1.352 : 1.402, side = u => { const az = mix(43, 82, u) * s; return CK.path([shell(az * .9, 82, .018), shell(az, 60, .029), shell(az, 32, .037), shell(az, 4, .036), V.add(shell(az, 4, .033), [-s * .004, -.055, .001]), [shell(az, 4, .028)[0] * (wavy ? .90 : .96), y1, shell(az, 4, .028)[2] + (wavy ? .016 : .002)]]); };
+      CK.curtain(G, { n: 5, seg: 4, nt: 26, vary: .8, seed: 5, flip: s < 0, at: (u, t) => side(u)(t), out: (u, t, p) => V.norm(V.lerp(CK.outOf(p), V.norm([p[0], 0, p[2] + .01]), smooth(.5, .8, t))), bulge: .0038, thick: .007, jag: wavy ? .22 : 0, notch: wavy ? 0 : .003, taper: wavy ? .92 : 0, taperFrom: .55, col: t => CK.mixc(tone(mix(1.63, 1.46, t)), PAL.tip, smooth(.62, 1.05, t) * .6), w: CK.joined([S + 0, S + 1, S + 2], [.66, .82, 1], 'Head'), id }); id += 6;
       // 어깨 앞으로 흘러내린 긴 옆머리
-      const N = s > 0 ? 'longL' : 'longR', J = [0, 1, 2, 3, 4].map(i => N + i), lp = LONG(s), long = u => { const az = mix(80, 98, u) * s, d = (u - .5) * .042; return CK.path([shell(az * .95, 78, .016), shell(az, 50, .034), shell(az, 20, .038), shell(az, -8, .030), ...lp.map((p, i) => { const k = smooth(0, 3, i), w = wavy ? .016 * smooth(.5, 3, i) * Math.sin(i * 1.9) : 0; return [p[0] + s * (d * mix(.35, .9, k) + w), p[1], p[2] - d * mix(.8, .45, k)]; })]); };
-      CK.curtain(G, { n: 4, seg: 4, nt: 44, vary: .9, seed: 12, flip: s < 0, at: (u, t) => long(u)(t), out: (u, t, p) => V.norm(V.lerp(CK.outOf(p), [s * .5, .05, .86], smooth(.45, .7, t))), bulge: .0044, thick: .007, jag: wavy ? .14 : .003, notch: wavy ? .12 : .004, col: t => CK.mixc(tone(mix(1.6, 1.40, smooth(0, .5, t))), PAL.tip, smooth(.60, 1.02, t) * .85), w: CK.joined(J, [.5, .625, .75, .875, 1], 'Head'), id }); id += 6;
+      const N = s > 0 ? 'longL' : 'longR', J = [0, 1, 2, 3, 4].map(i => N + i), lp = LONG(s), long = u => { const az = mix(80, 98, u) * s, d = (u - .5) * .042; return CK.path([shell(az * .95, 78, .016), shell(az, 50, .034), shell(az, 20, .038), shell(az, -8, .030), ...lp.map((p, i) => { const k = smooth(0, 3, i), w = wavy ? .024 * smooth(0, 2, i) * Math.sin(i * 2.1 + .5) : 0; return [p[0] + s * (d * mix(.35, .9, k) + w), p[1], p[2] - d * mix(.8, .45, k)]; })]); };
+      CK.curtain(G, { n: 4, seg: 4, nt: 44, vary: .9, seed: 12, flip: s < 0, at: (u, t) => long(u)(t), out: (u, t, p) => V.norm(V.lerp(CK.outOf(p), [s * .5, .05, .86], smooth(.45, .7, t))), bulge: .0044, thick: .007, jag: wavy ? .16 : .003, notch: wavy ? 0 : .004, taper: wavy ? .92 : 0, taperFrom: .60, col: t => CK.mixc(tone(mix(1.6, 1.40, smooth(0, .5, t))), PAL.tip, smooth(.60, 1.02, t) * .85), w: CK.joined(J, [.5, .625, .75, .875, 1], 'Head'), id }); id += 6;
     }
     ahoge(G); const bg = G.build(); P.hair(bg, HAIRMAT); P.bangs(bg);
   }
@@ -100,7 +100,7 @@
       const P2 = []; for (let i = 0; i <= 14; i++) P2.push(onE(mix(-PI, -.42, i / 14), dy, k - .0025)); P2.push(dg(-.012, 1.244 + dy, k - .0025), dg(.012, 1.226 + dy, k - .003)); CK.strip(G, { pts: P2, nt: 70, up: (t, p) => V.norm([p[0], .05, p[2] - .03]), width: wd, thick: .0035, col: c, w: (t, p) => wB(p), line: .7 }); };
     if (!K.halter) { band(PAL.cuff, .0105, -.004, .0075); band('#ffffff', .0036, .0085, .0085); }
     else { const col = (s, c, wd, k, dy) => { const Q = [[0, 1.352 + dy, -.066], [s * .040, 1.352 + dy, -.044], [s * .058, 1.346 + dy, -.006], [s * .052, 1.328 + dy, .040 + k * .4], CK.onFit(s * .036, 1.300 + dy, k), CK.onFit(s * .016, 1.272 + dy, k), CK.onFit(-s * .008, 1.244 + dy, k)]; if (s > 0) Q.push(CK.onFit(-.028, 1.210 + dy, k), CK.onFit(-.047, 1.170 + dy, k)); CK.strip(G, { pts: Q, nt: 50, up: (t, p) => t < .35 ? V.norm([p[0] * 6, .8, p[2] * 5]) : V.norm([p[0] * 1.2, .25, p[2] + .02]), width: wd, thick: .0040, col: c, w: (t, p) => wB(p) }); }; col(-1, PAL.cuff, .0125, .006, 0); col(-1, '#ffffff', .0046, .010, .010); col(1, PAL.cuff, .0125, .010, 0); col(1, '#ffffff', .0046, .013, .010);
-      for (const s of [1, -1]) for (const bk of [0, 1]) { const Q = []; for (let i = 0; i <= 10; i++) { const y = mix(1.238, 1.338, i / 10), ax = mix(.108, .052, Math.pow(smooth(1.225, 1.350, y), .8)); if (!bk) Q.push(CK.onFit(s * ax, y, .006)); } if (Q.length) CK.strip(G, { pts: Q, nt: 26, up: (t, p) => V.norm([p[0], .1, p[2]]), width: .0055, thick: .003, col: PAL.cuff, w: (t, p) => wB(p), line: .6 }); } }
+      for (const s of [1, -1]) for (const bk of [0, 1]) { const Q = []; for (let i = 0; i <= 10; i++) { const y = mix(1.238, 1.338, i / 10), ax = mix(.108, .052, Math.pow(smooth(1.225, 1.350, y), .8)); if (!bk) Q.push(CK.onFit(s * ax, y, .006)); } if (!bk) { const q0 = Q[0], z0 = fit(1.238, 0, 0)[2] + fit(1.238, PI, 0)[2], a0 = Math.atan2(Math.abs(q0[0]), q0[2] - z0 / 2); for (let i = 1; i <= 6; i++) Q.unshift(fit(1.238 + .004 * Math.sin(i), s * mix(a0, 1.9, i / 6), .0055)); } if (Q.length) CK.strip(G, { pts: Q, nt: 40, up: (t, p) => V.norm([p[0], .1, p[2]]), width: .0055, thick: .003, col: PAL.cuff, w: (t, p) => wB(p), line: .6 }); } }
     P.wearGeo(G.build(), navy);
     // 목에 두른 가는 띠와 눈꽃 구슬
     if (!K.halter) { G = rig.geo(); CK.loft; G.loft(3, 28, (t, th) => { const y = mix(1.366, 1.377, t), b = Math.sin(t * PI) * .0008; return { p: [Math.sin(th) * (.0425 + b), y + .007 * -Math.cos(th), -.014 + Math.cos(th) * (.0435 + b)], col: PAL.cuff, w: [['Neck', 1]], a: [.6, 0, 0] }; }); CK.ball(G, [0, 1.355, .034], [.0058, .0074, .005], { col: '#a8e4ff', w: [['Neck', 1]], a: [.6, 0, 0] }); P.wearGeo(G.build(), navy); }
@@ -124,6 +124,8 @@
       // 긴 버선 끝동
       G = rig.geo(); for (const s of [1, -1]) { const S = s > 0 ? 'L' : 'R'; G.loft(3, 28, (t, th) => { const y = mix(K.sock - .012, K.sock + .008, t), r = .0530 + .001 * Math.sin(t * PI); return { p: [s * .0605 + Math.sin(th) * r * .96, y, .0 + Math.cos(th) * r * 1.06], col: PAL.cuff, w: [[S + '_UpperLeg', 1]], a: [.7, 0, 0] }; }); } P.wearGeo(G.build(), navy);
     }
+    // 버선: 코끝에 감색 방울
+    G = rig.geo(); CK.sock(G, { col: PAL.sock, tip: .016, top: K.sock > .3 ? .175 : .205, trim: K.sock > .3 ? null : PAL.cuff }); P.wearGeo(G.build(), mat); G = rig.geo(); for (const s of [1, -1]) CK.ball(G, [s * .0445, .076, .143], .0085, { col: PAL.persimmon, w: [[(s > 0 ? 'L' : 'R') + '_ToeBase', 1]], a: [.6, 0, 0], nt: 8, ns: 12 }); P.wearGeo(G.build(), warm);
     // 허리띠와 앞치마 끈
     G = rig.geo(); G.loft(4, 56, (t, th) => { const y = mix(1.058, 1.092, t), p = fit(y, th, .011 + (t > .1 && t < .9 ? .002 : -.002)); return { p, col: PAL.persimmon, w: CK.bodyW(y), a: [.8, 0, 0], uv: [th / 6.28, t] }; });
     const zb = fit(1.075, PI, .016)[2]; CK.bow(G, { at: [0, 1.076, zb], up: [0, 0, -1], right: [-1, 0, 0], size: .070, col: PAL.apron, dark: '#ead3b4', w: [['Spine', 1]] }); const bb = y => (K.skirt ? CK.slim(K.skirt)(y, PI, .014)[2] : CK.skirtR(K.short)((K.short.y0 - y) / (K.short.y0 - K.short.y1), PI, .02)[2]); for (const s of [-1, 1]) CK.strip(G, { pts: [[0, 1.074, zb - .004], [s * .028, 1.0, Math.min(zb, bb(1.0)) - .004], [s * .042, .91, bb(.91) - .004], [s * .048, .82, bb(.82) - .004]], up: () => [0, .3, -1], width: .013, col: PAL.apron, w: [['Hips', 1]] });
@@ -143,7 +145,7 @@
 
   const iris = { scale: 1.10, top: '#1f3a86', mid: '#3d8fdc', low: '#8fe9f7', glow: '#e6fdff', ring: '#161d4a', pupil: '#0e1540', pattern: (g, rx, ry) => { g.save(); g.scale(1, ry / rx); g.strokeStyle = 'rgba(226,250,255,.62)'; g.lineCap = 'round'; for (let k = 0; k < 6; k++) { g.rotate(Math.PI / 3); g.lineWidth = 6; g.beginPath(); g.moveTo(0, -44); g.lineTo(0, -92); g.stroke(); g.lineWidth = 4.5; g.beginPath(); g.moveTo(0, -66); g.lineTo(13, -82); g.moveTo(0, -66); g.lineTo(-13, -82); g.stroke(); } g.restore(); } };
   const tuck = K => p => { const [x, y] = p, ax = Math.abs(x); if (ax < .2 && K.skirt && y < .86 && y > .705) return .012; if (ax < .2 && K.short && y < .86 && y > .72) return .010; if (ax > .185 && ax < .50) return mix(.006, .017, Math.exp(-Math.pow((ax - .327) / .06, 2))); return 0; };
-  CK.seorin = name => { const st = STYLE[name] || STYLE.hime, K = LOOK[st.wear]; return { name: '서린', style: name, shape: { eye: 1.13, eyeTilt: -.03, eyeGap: -.0015, jaw: .045, face: .955, head: .95, leg: 1.09, shoulder: .965 }, chains: chainsFor(st), wear: (rig, P) => { st.hair === 'pony' ? ponyHair(rig, P) : himeHair(rig, P, st); pinOn(rig, P, st); clothes(rig, P, st); }, face: { skin: { light: '#fff1ec', deep: '#eebfc6', blush: '#f58fa2', shade: [.90, .79, .88], line: '#a8586e', hairShade: '#e6c3d4' }, iris, lash: '#1d2450', lashMid: '#46558f', brow: '#6574b4', through: .5, socks: { y: K.sock, color: PAL.sock, fat: .0015 }, tuck: tuck(K) } }; };
-  CK.SEORIN_STYLES = [['hime', '곧은 히메컷'], ['pony', '높이 묶은 머리'], ['wave', '물결 머리']];
-  CK.SEORIN = CK.seorin('hime');
+  CK.seorin = name => { const st = STYLE[name] || STYLE.wave, K = LOOK[st.wear]; return { name: '서린', style: name, shape: { eye: 1.13, eyeTilt: -.03, eyeGap: -.0015, jaw: .045, face: .955, head: .95, leg: 1.09, shoulder: .965 }, chains: chainsFor(st), wear: (rig, P) => { st.hair === 'pony' ? ponyHair(rig, P) : himeHair(rig, P, st); pinOn(rig, P, st); clothes(rig, P, st); }, face: { skin: { light: '#fff1ec', deep: '#eebfc6', blush: '#f58fa2', shade: [.90, .79, .88], line: '#a8586e', hairShade: '#e6c3d4' }, iris, lash: '#1d2450', lashMid: '#46558f', brow: '#6574b4', through: .5, socks: K.sock > .3 ? { y: K.sock, color: PAL.sock, fat: .0015 } : null, tuck: tuck(K), cut: p => p[1] < .16 } }; };
+  CK.SEORIN_STYLES = [['wave', '물결 머리'], ['pony', '높이 묶은 머리'], ['hime', '곧은 히메컷']];
+  CK.SEORIN = CK.seorin('wave');
 })(typeof self !== 'undefined' ? self : globalThis);

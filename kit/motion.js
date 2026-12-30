@@ -80,7 +80,7 @@
     }
     fingers(s, c) { const k = s === 'L' ? 1 : -1, B = this.B; ['Index', 'Middle', 'Ring', 'Little'].forEach((f, i) => { const a = (c * (1.25 + i * .06) + (1 - c) * .04 * i) * k; for (const [n, m] of [[1, 1], [2, 1.25], [3, .8]]) B[s + '_' + f + n].rotation.set(0, n === 1 ? (i - 1.2) * -.05 * (1 - c) * k : 0, -a * m); }); B[s + '_Thumb1'].rotation.set(0, -.25 * c * k, -.25 * c * k); B[s + '_Thumb2'].rotation.set(0, .5 * c * k, 0); B[s + '_Thumb3'].rotation.set(0, .55 * c * k, 0); }
     faceStep(dt) {
-      const F = this.faceNow, base = CK.MOODS[this.flashT > 0 ? this.flashMood : this.mood] || {}; if (this.flashT > 0) this.flashT -= dt; const k = 1 - Math.exp(-dt * 13);
+      this.P.feel = this.flashT > 0 ? this.flashMood : this.mood; const F = this.faceNow, base = CK.MOODS[this.P.feel] || {}; if (this.flashT > 0) this.flashT -= dt; const k = 1 - Math.exp(-dt * 13);
       if (this.t > this.blinkAt) { this.blink = 1; this.blinkAt = this.t + 1.6 + Math.random() * 3.6; if (Math.random() < .18) this.blinkAt = this.t + .28; } this.blink = Math.max(0, this.blink - dt / .16); const bl = Math.sin(Math.min(1, this.blink) * Math.PI);
       if (this.t > this.sacAt) { this.sacAt = this.t + .5 + Math.random() * 2; this.sac = [(Math.random() - .5) * .25, (Math.random() - .5) * .16]; }
       for (const n in F) { if (n === 'blinkL' || n === 'blinkR') continue; let want = base[n] == null ? (n === 'iris' ? 1 : 0) : base[n]; if (n === 'gazeX') want += this.gazeGoal[0] + this.sac[0]; if (n === 'gazeY') want += this.gazeGoal[1] + this.sac[1]; F[n] += (want - F[n]) * (n[0] === 'g' && n !== 'grin' && n !== 'gasp' && n !== 'gloom' ? 1 - Math.exp(-dt * 24) : n === 'blush' || n === 'hatch' || n === 'gloom' ? 1 - Math.exp(-dt * 5) : k); }
