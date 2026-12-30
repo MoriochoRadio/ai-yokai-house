@@ -317,6 +317,7 @@
       this.buildParts();
       this.buildSnowman();
       this.buildProps();
+      this.buildDecor();
     }
     buildStove() {
       const R = this.root,
@@ -811,6 +812,151 @@
       this.can = group(R, 0, 0, 0);
       put(c, this.can, { shade: [0.66, 0.76, 0.84] });
     }
+    // 목표를 이루면 하나씩 걸리는 것들 (wish.js의 YH.DECOR)
+    buildDecor() {
+      const R = this.root,
+        D = (this.decor = {});
+      const mo = (D.mobile = group(R, 1.28, 2.52, -1.38)),
+        rod = T();
+      box(rod, [0, 0, 0], [0.62, 0.014, 0.014], PAL.wood, 0.004);
+      put(rod, mo, {});
+      this.flakes = [];
+      for (let i = 0; i < 4; i++) {
+        const y = [-0.2, -0.34, -0.26, -0.4][i],
+          f = group(mo, -0.27 + i * 0.18, y, 0),
+          st = T(),
+          g = T();
+        box(st, [0, -y / 2, 0], [0.004, -y, 0.004], '#ffffff', 0.001);
+        put(st, f, { shade: [0.9, 0.92, 1] }, true);
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3,
+            q = (r, b) => [Math.sin(a + b) * r, Math.cos(a + b) * r, 0];
+          tube(g, [[0, 0, 0], q(0.03, 0), q(0.062, 0)], 0.0055, i % 2 ? '#bfe0ff' : '#f4faff', 6);
+          for (const e of [-1, 1]) tube(g, [q(0.036, 0), q(0.047, e * 0.2), q(0.058, e * 0.34)], 0.0045, i % 2 ? '#bfe0ff' : '#f4faff', 6);
+        }
+        put(g, f, { shade: [0.8, 0.88, 1], line: '#6a86b8' });
+        this.flakes.push(f);
+      }
+      const cu = (D.cushion = group(R, YH.SPOT.sun.x, 0.004, YH.SPOT.sun.z)),
+        c = T();
+      cu.rotation.y = 0.5;
+      // 통통한 생선: 몸통과 꼬리의 반지름을 이어 붙인 납작한 방석
+      const wide = u => (u < 0.74 ? 0.25 * Math.sqrt(Math.max(0, 1 - ((u - 0.36) / 0.4) ** 2)) + 0.03 : mix(0.075, 0.19, (u - 0.74) / 0.26));
+      c.loft(
+        26,
+        18,
+        (t, th) => {
+          const w = wide(t) * (t < 0.02 ? 0.3 : 1),
+            stripe = Math.abs(((t * 9) % 1) - 0.5) < 0.16 && t > 0.3 && t < 0.72;
+          return {
+            p: [-0.45 + t * 0.9, 0.024 + Math.sin(th) * 0.024 * (t > 0.74 ? 0.6 : 1), Math.cos(th) * w],
+            col: hex(t > 0.74 ? '#e58a6a' : stripe ? '#f7b89c' : '#f39a78'),
+            a: [1, 0, 0]
+          };
+        },
+        { cap0: true, cap1: true }
+      );
+      lathe(
+        c,
+        [-0.33, 0.045, 0.07],
+        [
+          [0.02, 0],
+          [0.018, 0.008],
+          [0, 0.01]
+        ],
+        '#3a2c3c',
+        12
+      );
+      put(c, cu, {});
+      const li = (D.lights = group(R)),
+        wire = T(),
+        P = i => [-1.08 + i * 0.158, 1.885 - 0.045 * Math.abs(Math.sin((i * Math.PI) / 3)), -1.475];
+      tube(
+        wire,
+        Array.from({ length: 13 }, (_, i) => P(i)),
+        0.004,
+        '#5b6b58',
+        5
+      );
+      put(wire, li, {}, true);
+      const bu = T();
+      for (let i = 0; i < 13; i++) {
+        const [x, y, z] = P(i),
+          col = ['#ffd36b', '#ff9b6b', '#9fd8ff', '#b7f0a8'][i % 4];
+        lathe(
+          bu,
+          [x, y - 0.045, z],
+          [
+            [0, 0],
+            [0.012, 0.006],
+            [0.017, 0.018],
+            [0.012, 0.034],
+            [0.006, 0.042],
+            [0, 0.043]
+          ],
+          col,
+          10,
+          [1, 0.9, 0]
+        );
+      }
+      put(bu, li, { line: '#a0663a' });
+      // 서린이 크레파스로 그린 그림
+      const fr = (D.frame = group(R, 2.36, 1.92, -1.68)),
+        w = T();
+      for (const [x, y, sx, sy] of [
+        [0, 0.17, 0.5, 0.035],
+        [0, -0.17, 0.5, 0.035],
+        [-0.235, 0, 0.035, 0.34],
+        [0.235, 0, 0.035, 0.34]
+      ])
+        box(w, [x, y, 0.012], [sx, sy, 0.03], PAL.wood, 0.006);
+      put(w, fr, {});
+      const art = canvasTex(256, 176, g => {
+        g.fillStyle = '#fffaf0';
+        g.fillRect(0, 0, 256, 176);
+        g.lineCap = g.lineJoin = 'round';
+        const ln = (col, lw, ...p) => {
+          g.strokeStyle = col;
+          g.lineWidth = lw;
+          g.beginPath();
+          p.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
+          g.stroke();
+        };
+        ln('#c2703a', 6, [20, 160], [22, 74], [128, 22], [236, 72], [236, 160], [18, 161]);
+        const who = (x, hair, robe, cat) => {
+          g.fillStyle = robe;
+          g.beginPath();
+          g.moveTo(x, 104);
+          g.lineTo(x - 22, 154);
+          g.lineTo(x + 22, 154);
+          g.fill();
+          g.fillStyle = hair;
+          g.beginPath();
+          g.arc(x, 90, 21, 0, 7);
+          g.fill();
+          if (cat) for (const e of [-1, 1]) ln(hair, 9, [x + e * 9, 78], [x + e * 15, 64], [x + e * 18, 80]);
+          g.fillStyle = '#ffe3cf';
+          g.beginPath();
+          g.arc(x, 94, 14, 0, 7);
+          g.fill();
+          for (const e of [-1, 1]) ln('#3a2c3c', 4, [x + e * 6, 92], [x + e * 6, 94]);
+          ln('#d9584a', 3, [x - 4, 100], [x, 102], [x + 4, 100]);
+        };
+        who(82, '#a9c6ef', '#5f86cf');
+        who(134, '#c98b5c', '#8fc9b8');
+        who(186, '#3a2f3c', '#e8a93a', true);
+        ln('#7fb0e8', 4, [30, 26], [46, 42]);
+        ln('#7fb0e8', 4, [46, 26], [30, 42]);
+        ln('#7fb0e8', 4, [38, 22], [38, 46]);
+        ln('#f07a45', 4, [222, 30], [214, 22], [206, 30], [214, 42], [222, 30]);
+      });
+      const a = plane(fr, 0.45, 0.31, art, { transparent: false });
+      a.position.z = 0.006;
+      this.decorate(0);
+    }
+    decorate(n) {
+      for (const d of YH.DECOR) this.decor[d[1]].visible = n >= d[0];
+    }
     buildWindow() {
       const R = this.root,
         x = (this.wx = 1.28),
@@ -1282,6 +1428,7 @@
     }
     // 매 프레임: 살림 상태를 그대로 옮김
     sync(h, dt, day) {
+      this.flakes.forEach((f, i) => (f.rotation.y = Math.sin(this.t * (0.5 + i * 0.13) + i * 2) * 1.1));
       this.t += dt;
       const t = this.t,
         P = h.pot,

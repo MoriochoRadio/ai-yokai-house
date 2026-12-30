@@ -7,6 +7,7 @@
     V3 = (x, y, z) => new THREE.Vector3(x, y, z),
     pick = (a, r) => a[Math.floor((r || Math.random)() * a.length)];
   YH.SLOTS = 14;
+  YH.SEE = 0.18; // 어깨너머로 배우는 몫
   YH.CAT_DAY = 3;
   YH.SOLO = 7; /* 이레마다 가르치지 않고 지켜보는 날 */ // 나비는 사흘째 아침에 옵니다
   // 사고나 결과가 일어났을 때의 몸짓과 표정
@@ -204,7 +205,8 @@
         demo: null,
         lastLine: '',
         slipAt: 0,
-        today: this.catDayLog()
+        today: this.catDayLog(),
+        envy: 0
       });
       for (const k of ['lad', 'held', 'mopP', 'mopOn', 'canOn', 'canP', 'doorOn', 'popOn', 'gust'])
         Object.defineProperty(c, k, {
@@ -286,6 +288,11 @@
       return 1.7 * Math.max(0, s.shy - 0.5) + 1.3 * Math.max(0, s.nerves - 0.5);
     }
     event(e) {
+      if (this.today && this.mode === 'day') {
+        const v = this.today.ev;
+        v[e.kind] = (v[e.kind] || 0) + 1;
+        if (e.kind === 'snowman') this.today.snow = Math.max(this.today.snow || 0, e.size);
+      }
       // 부엌에서 일어난 일
       const al = YH.ALBUM.find(a => a[0] === e.kind);
       if (al && (!al[3] || al[3](e)) && !this.album[e.kind]) {
@@ -357,11 +364,15 @@
 
     // ---- 하루 ----
     startDay() {
+      this.K.decorate(this.stamps || 0);
       this.solo = this.h.day % YH.SOLO === 0;
       this.mode = 'day';
       this.slot = 0;
-      this.left = { show: 3, snack: 2 };
-      this.today = { day: this.h.day, useful: 0, bad: 0, acts: [], fb: 0, start: this.belief(), praise: 0, scold: 0 };
+      this.left = { show: 3, snack: this.bonus ? 3 : 2 };
+      this.bonus = false;
+      this.envy = 0;
+      this.mind.want = null;
+      this.today = { day: this.h.day, useful: 0, bad: 0, acts: [], fb: 0, ev: {}, start: this.belief(), praise: 0, scold: 0 };
       this.s.shy = 0;
       this.s.nerves *= 0.3;
       this.s.heat = 0.2;
@@ -373,6 +384,8 @@
       }
       const c = this.cat;
       if (c) {
+        c.envy = 0;
+        c.mind.want = null;
         c.today = this.catDayLog();
         c.today.start = c.belief();
         c.mind.recent = [];
@@ -381,6 +394,8 @@
         c.co = c.catDay();
         c.wait = this.newCat ? 99 : 1;
       }
+      this.wish = YH.wishFor(this.h.day, this.rnd, this.wished || []);
+      if (this.wish) this.wished = [...(this.wished || []), this.wish.id].slice(-6);
       this.co = this.day();
       this.wait = 0;
       this.ui.day(this.h.day);
@@ -537,6 +552,7 @@
       }
       const res = yield* this.perform(id, c.p);
       this.mind.end();
+      if (res) this.mind.futile(res);
       this.intent = null;
       this.ui.intent(null, this.who);
       if (res) {
@@ -591,7 +607,59 @@
         }
       }
       this.say(k);
+      this.chat(k);
       yield 1.5;
+    }
+    get other() {
+      return this.main || this.cat;
+    }
+    // 한 사람의 일에 다른 한 사람이 끼어드는 말
+    chat(k) {
+      const O = this.other,
+        g = this.main || this,
+        L = O && O.co && !(this.main ? g.newCat : 0) && YH.CHAT[O.who][k];
+      if (!L || g.t < (g.chatAt || 0) || O.A.stun > 0 || (O.now && O.now.id === 'sun') || g.rnd() > 0.6) return;
+      g.chatAt = g.t + 13;
+      g.later(2.3, () => {
+        if (g.mode !== 'day') return;
+        const h = this.A.head();
+        if (!O.now) O.A.m.look = h;
+        O.A.m.flash(L[1], 2.2);
+        O.say2(pick(L[0], g.rnd));
+      });
+    }
+    // 한 사람만 말을 들으면 다른 한 사람도 듣고 있습니다: 어깨너머로 조금 배우고, 칭찬이 쏠리면 샘을 냅니다
+    overhear(hit, y, kind) {
+      const O = this.other,
+        g = this.main || this;
+      if (!O || !O.co) return;
+      if (y > 0) this.envy = 0;
+      if (this.envy === 0) this.mind.want = null;
+      if (O.now && O.now.id === 'sun') return;
+      for (const h of hit || []) if (h.ctx && YH.CAN[O.who].includes(YH.ACTS[h.a].id)) O.mind.see(h.ctx, h.a, h.p, y, YH.SEE * h.w);
+      if (y < 0) return;
+      O.envy = Math.min(1.2, (O.envy || 0) + (kind === 'praise' ? 0.3 : 0.4));
+      if (O.envy > 0.85 && g.t > (O.envyAt || 0)) {
+        O.envyAt = g.t + 40;
+        g.later(1.9, () => O.sulk());
+      }
+    }
+    // 샘: 서린은 냉기가 새고, 나비는 귀가 쫑긋해져서 다음 말을 잘 듣습니다. 둘 다 주인 옆에 오고 싶어집니다
+    sulk() {
+      const g = this.main || this;
+      if (g.mode !== 'day') return;
+      this.envy = 0.5;
+      this.mind.want = { [YH.ACT.owner.i]: 0.7, [(this.main ? YH.ACT.knock : YH.ACT.snowman).i]: 0.25 };
+      this.A.m.flash('pout', 2.6);
+      if (!this.now) this.A.m.play('tilt');
+      if (this.main) this.s.keen = 1;
+      else {
+        this.s.nerves = clamp(this.s.nerves + 0.45, 0, 1.2);
+        const h = this.A.head();
+        this.K.burst(1, h.x, h.y - 0.4, h.z, 8, { v: 0.6, up: 0.3, size: 0.05, life: 1.2, spin: 2, col: [0.84, 0.94, 1] });
+      }
+      this.h.say('envy', { who: this.who });
+      this.say('envy');
     }
 
     // ---- 몸으로 하기 ----
@@ -1047,6 +1115,7 @@
         day[y > 0 ? 'praise' : 'scold']++;
         day.fb++;
         this.ui.credit(hit, y, true, this);
+        this.overhear(null, y, kind);
         this.sfx(y > 0 ? 'praise' : 'scold');
         return true;
       }
@@ -1056,6 +1125,7 @@
         hit = this.mind.feedback(y, { w: w * ear });
         this.ui.credit(hit, y, false, this);
       }
+      this.overhear(hit, y, kind);
       day.fb++;
       day[y > 0 ? 'praise' : 'scold']++;
       const calm = !this.now;
@@ -1193,6 +1263,13 @@
       T.count = Object.assign({}, this.h.count);
       T.end = this.belief();
       T.fresh = this.fresh;
+      if (this.wish) {
+        const ok = !!this.wish.ok(this),
+          was = this.stamps || 0;
+        this.stamps = was + (ok ? 1 : 0);
+        this.bonus = ok;
+        T.wish = { text: this.wish.text, ok, stamps: this.stamps, gift: ok ? YH.DECOR.find(d => d[0] === this.stamps) : null };
+      }
       T.diary = YH.diary(this, T);
       this.hist.push({
         d: T.day,
@@ -1258,6 +1335,9 @@
         mind: this.mind.save(),
         s: this.s,
         album: this.album,
+        stamps: this.stamps || 0,
+        bonus: !!this.bonus,
+        wished: this.wished || [],
         hist: this.hist,
         diary: (this.diaries || []).slice(-30),
         cat: this.cat ? { mind: this.cat.mind.save(), s: this.cat.s } : null
@@ -1269,8 +1349,12 @@
       this.h.plant.grow = q.grow || 0;
       Object.assign(this.s, q.s);
       this.album = q.album || {};
+      this.stamps = q.stamps || 0;
+      this.bonus = !!q.bonus;
+      this.wished = q.wished || [];
       this.hist = q.hist || [];
       this.diaries = q.diary || [];
+      this.K.decorate(this.stamps);
       if (q.cat) this.addCat(q.cat);
       return true;
     }
@@ -1287,6 +1371,7 @@
         this.mind.tick(dt);
         s.shy = Math.max(0, s.shy - dt * 0.045);
         s.nerves = Math.max(0, s.nerves - dt * 0.022);
+        for (const R of [this, this.cat]) if (R) R.envy = Math.max(0, (R.envy || 0) - dt * 0.004);
         this.run(this);
         const c = this.cat;
         if (c && c.co) {

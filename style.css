@@ -53,6 +53,27 @@ h3 {
   text-wrap: balance;
 }
 #view,
+/* 그림 위에 어스름, 그 위에 글자와 버튼 */
+body::before {
+  z-index: 1;
+}
+#memo,
+#menu,
+.think,
+#credit,
+#say,
+#teach,
+#solo,
+#demo,
+#tip,
+#title,
+#night {
+  z-index: 2;
+}
+#demo,
+#tip {
+  z-index: 3;
+}
 #still {
   position: fixed;
   inset: 0;
@@ -129,6 +150,18 @@ h3 {
   display: flex;
   justify-content: space-between;
   gap: 8px;
+}
+#goals li.wish {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0 8px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 2px dotted rgba(34, 48, 94, 0.25);
+  color: var(--kam-d);
+}
+#goals li.wish.no {
+  color: #8b93b0;
 }
 #goals li.ok {
   color: #6b7aa6;
@@ -442,6 +475,9 @@ body.solo #say {
   border-radius: 12px;
   margin-bottom: 16px;
   font-size: 0.98rem;
+}
+.card.won {
+  background: #ffe9c9;
 }
 .card h3 {
   font-size: 1.25rem;

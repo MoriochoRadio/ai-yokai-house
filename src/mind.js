@@ -16,7 +16,8 @@
     ['화분이 말랐을 때', h => (h.plant.water < 0.45 ? 1 : 0)],
     ['상에 빈 그릇이 있을 때', h => (h.table.bowls.some(b => b.old) ? 1 : 0)],
     ['몸이 더울 때', (h, s) => (s.heat > 0.6 ? 1 : 0)],
-    ['선반에 먼지가 쌓였을 때', h => (h.dust > 0.4 ? 1 : 0)]
+    ['선반에 먼지가 쌓였을 때', h => (h.dust > 0.4 ? 1 : 0)],
+    ['냄비가 비었을 때', h => (h.pot.full <= 0.15 ? 1 : 0)]
   ];
   const NC = YH.CTX.length,
     NP = YH.PROPS.length,
@@ -43,6 +44,8 @@
     return { ix, v };
   });
 
+  YH.FUTILE = ['nothing', 'noSoup', 'noBowl', 'emptyStir', 'noPop'];
+  YH.SELF = 0.2; // 혼자 깨닫는 몫. 주인의 말 한마디는 1입니다
   YH.Mind = class {
     // o: rnd, noise 반응의 들쭉날쭉함, nature(a, p, ctx) 타고난 마음(주인과 상관없이 끌리는 정도)
     constructor(o) {
@@ -120,7 +123,7 @@
           const f = feat(ctx, a, p),
             mu = this.mean(f),
             sd = Math.sqrt(this.variance(f)),
-            own = this.nature(a, p, ctx) - (a === this.lastA ? 0.3 : 0);
+            own = this.nature(a, p, ctx) - (a === this.lastA ? 0.3 : 0) + ((this.want && this.want[a]) || 0);
           c.push({ a, p, f, mu, sd, own, s: mu + own + sd * this.o.explore * this.gauss() });
         }
       }
@@ -179,6 +182,22 @@
         b = this.mean(f);
       this.learn(f, y, 0.8 * (ear || 1));
       this.book.push({ t: this.t, y, a, p, ctx, w: 1, before: b, after: this.mean(f), hint: 1 });
+    }
+    // 헛수고: 빈 냄비를 젓거나 다 마신 상을 차리려다 말면, 아무도 말해 주지 않아도 조금은 압니다
+    futile(r) {
+      const q = this.recent[this.recent.length - 1];
+      if (!q || r.good > 0.05 || !r.ev.length || !r.ev.every(e => YH.FUTILE.includes(e.kind))) return false;
+      const b = this.mean(q.f);
+      this.learn(q.f, -0.5, YH.SELF);
+      this.book.push({ t: this.t, y: -0.5, a: q.a, p: q.p, ctx: q.ctx, w: YH.SELF, before: b, after: this.mean(q.f), own: 1 });
+      return true;
+    }
+    // 어깨너머: 옆 사람이 한 일과 들은 말을 보고 조금만 따라 배웁니다
+    see(ctx, a, p, y, w) {
+      const f = feat(ctx, a, p),
+        b = this.mean(f);
+      this.learn(f, y, w);
+      this.book.push({ t: this.t, y, a, p, ctx, w, before: b, after: this.mean(f), seen: 1 });
     }
     // 시범: 이 상황에서 이 일을, 힘은 빼고. 다른 일은 조금 덜 좋아 보이게 됩니다
     show(ctx, a, p) {

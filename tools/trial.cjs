@@ -93,6 +93,7 @@ const run = (own, seed) => {
       go(sec);
       const r = h.finish(YH.ACTS[c.a].id, c.p, 0);
       m.end();
+      if (own !== '모범') m.futile(r);
       s.heat = Math.min(1, Math.max(0, s.heat + (h.stove.on ? 0.1 : 0.03) - (/cool|snack/.test(YH.ACTS[c.a].id) ? 0.6 : 0)));
       if (h.table.bowls.some(b => !b.old) && q() < 0.7) h.eat();
       const [y, late] = (OWN[own] || (() => [0, 0]))(r, q);
@@ -239,6 +240,7 @@ for (const o in last) {
           go(4);
           const r = h.paw(YH.ACTS[c.a].id, c.p);
           m.end();
+          m.futile(r);
           const good = r.good > 0.5 && r.good > r.bad,
             bad = r.bad > 0.4;
           if (good) u++;
@@ -268,5 +270,81 @@ for (const o in last) {
           '    ' +
           n.padEnd(6) +
           Array.from({ length: DAYS }, (_, d) => (avg(res[o].map(r => r[d][k])) * f).toFixed(f === 1 ? 1 : 0).padStart(6)).join('')
+      );
+}
+
+// 어깨너머: 서린만 가르치는 살림꾼 집에서, 말 한마디 못 들은 나비도 따라 배우나?
+{
+  const NB = can('nabi'),
+    SEE = 0.18, // src/play.js의 YH.SEE와 같은 값
+    res = {};
+  for (const [name, see] of [
+    ['구경할 때', SEE],
+    ['못 볼 때', 0]
+  ]) {
+    res[name] = [];
+    for (let i = 0; i < N; i++) {
+      const q = rng(i * 389 + 23),
+        h = new YH.House({ rnd: q }),
+        A = new YH.Mind({ rnd: q, nature: YH.NATURE.seorin }),
+        B = new YH.Mind({ rnd: q, nature: YH.NATURE.nabi }),
+        s = { heat: 0.2 },
+        days = [];
+      const go = t => {
+        for (let x = 0; x < t; x += 0.2) {
+          A.tick(0.2);
+          B.tick(0.2);
+          h.step(0.2);
+        }
+      };
+      for (let d = 0; d < DAYS; d++) {
+        if (d) {
+          h.newDay();
+          A.sleep();
+          B.sleep();
+        }
+        let u = 0,
+          b = 0;
+        for (let k = 0; k < SLOTS; k++) {
+          let ctx = YH.context(h, s),
+            c = A.choose(ctx, SE);
+          A.begin(ctx, c);
+          go(4);
+          let r = h.finish(YH.ACTS[c.a].id, c.p, 0);
+          A.end();
+          A.futile(r);
+          if (h.table.bowls.some(x => !x.old) && q() < 0.7) h.eat();
+          go(0.8);
+          const [y] = OWN['살림꾼'](r, q);
+          if (y) {
+            const hit = A.feedback(y);
+            if (see) for (const x of hit) if (NB(x.a)) B.see(x.ctx, x.a, x.p, y, see * x.w);
+          }
+          ctx = YH.context(h, s);
+          c = B.choose(ctx, NB);
+          B.begin(ctx, c);
+          go(4);
+          r = h.paw(YH.ACTS[c.a].id, c.p);
+          B.end();
+          B.futile(r);
+          if (r.good > 0.5 && r.good > r.bad) u++;
+          if (r.bad > 0.4) b++;
+        }
+        days.push([u / SLOTS, b / SLOTS]);
+      }
+      res[name].push(days);
+    }
+  }
+  console.log('\n어깨너머 (나비에게는 아무 말도 하지 않음)');
+  for (const o in res)
+    for (const [k, n] of [
+      [0, '쓸모 %'],
+      [1, '사고 %']
+    ])
+      console.log(
+        (k ? '' : '  ' + o + '\n') +
+          '    ' +
+          n.padEnd(6) +
+          Array.from({ length: DAYS }, (_, d) => (avg(res[o].map(r => r[d][k])) * 100).toFixed(0).padStart(6)).join('')
       );
 }

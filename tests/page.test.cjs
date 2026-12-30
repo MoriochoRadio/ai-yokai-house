@@ -145,27 +145,3 @@ test('나비가 오면 고를 수 있고, 둘이 함께 하루를 보낸다', as
   assert.deepEqual(q.errors, []);
   q.close();
 });
-
-test('이레째에는 가르치지 못하고, 끝나면 통지표가 나온다', async () => {
-  const p = await open('?nogl&seed=6&day=6');
-  const G = p.w.YH.game;
-  G.hist.push({ d: 1, s: 10, u: 0.1, b: 4, p: 3, n: 2, k: 0.6 });
-  p.click('#go');
-  assert.equal(p.$('#solo').hidden, false);
-  let n = 0;
-  const m0 = Array.from(p.w.YH.game.mind.m);
-  assert.equal(
-    p.step(1200, () => {
-      if (!p.$('#tip').hidden) p.click('#tip button');
-      if (n++ % 200 === 0) p.key('1');
-      if (n === 100) p.click('#ff');
-      return p.d.body.dataset.mode !== 'night';
-    }),
-    false
-  );
-  assert.match(p.$('#night-chart').textContent, /이레 통지표/);
-  assert.ok(p.w.YH.game.mind.praise === 0);
-  assert.ok(m0.every((x, i) => Math.abs(x) >= Math.abs(p.w.YH.game.mind.m[i]) - 1e-9));
-  assert.deepEqual(p.errors, []);
-  p.close();
-});

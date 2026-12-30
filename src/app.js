@@ -64,6 +64,7 @@
     how = (who, p) => (who === 'nabi' ? YH.HOW_NABI : YH.HOW)[p];
   const TIPS = {
     start: '서린은 할 일을 먼저 생각해요. 머리 위 말풍선이 떠 있을 때 칭찬하면 그대로 하고, 꾸중하면 다른 일을 골라요.',
+    wish: '쪽지 맨 아래가 오늘의 목표예요. 이루면 도장을 받고 다음 날 간식이 하나 늘어요. 도장이 모이면 부엌이 꾸며져요.',
     after: '일이 끝나고 몇 초 안에 하는 칭찬과 꾸중은 방금 한 일에 붙어요. 살살 했는지 힘껏 했는지까지 함께 배워요.',
     bad: '사고가 났네요. 지금 꾸중하면 힘껏 하는 버릇이 줄어요. 웃겨서 칭찬하면요? 그것도 배워요.',
     show: '말로 안 될 때는 시범이 빨라요. 고른 일을 힘을 빼고 하는 법을 보여 줍니다. 하루 세 번이에요.',
@@ -167,6 +168,7 @@
       $('#sun i').style.width = Math.round(f * 100) + '%';
       $('#sun').setAttribute('aria-valuenow', Math.round(f * 100));
       if (G.slot === 1) tip('after');
+      if (G.slot === 1 && G.wish) tip('wish');
       if (G.slot === 4) tip('show');
       if (G.slot === 6) tip('pat');
     },
@@ -189,7 +191,7 @@
     toast.h = setTimeout(() => b.classList.remove('on'), 2300);
   }
   function tip(k) {
-    if (!TIPS[k] || seenTips[k] || (k !== 'cat' && G && G.h.day > 2)) return;
+    if (!TIPS[k] || seenTips[k] || (!/cat|wish/.test(k) && G && G.h.day > 2)) return;
     seenTips[k] = 1;
     set.tips = seenTips;
     keepSet();
@@ -209,6 +211,7 @@
     $('#hud').hidden = $('#teach').hidden = m !== 'day';
     $('#night').hidden = m !== 'night';
     if (m !== 'day') {
+      $('#solo').hidden = true;
       $('#think2').hidden = $('#think').hidden = $('#say').hidden = $('#tip').hidden = $('#demo').hidden = true;
     }
   }
@@ -229,10 +232,11 @@
         ]
       ];
     if (G.cat) a.push(['선반 먼지', h.dust > 0.4 ? '쌓였어요' : '말끔해요', h.dust <= 0.4]);
+    if (G.wish) a.push([G.wish.text, G.wish.now(G), !G.wish.bad && G.wish.ok(G), 'wish' + (G.wish.bad && G.wish.bad(G) ? ' no' : '')]);
     const k = JSON.stringify(a);
     if (k === goalKey) return;
     goalKey = k;
-    $('#goals').innerHTML = a.map(x => `<li class="${x[2] ? 'ok' : ''}"><span>${x[0]}</span><span>${x[1]}</span></li>`).join('');
+    $('#goals').innerHTML = a.map(x => `<li class="${(x[3] || '') + (x[2] ? ' ok' : '')}"><span>${x[0]}</span><span>${x[1]}</span></li>`).join('');
   }
 
   // ---- 하루 끝 ----
@@ -248,11 +252,16 @@
       h = G.hist[G.hist.length - 1];
     $('#night-score').innerHTML =
       `<em>${T.score}점</em>서린이 도운 일 ${T.useful}번, 사고 ${T.bad}번${T.cat ? `<br>나비가 도운 일 ${T.cat.useful}번, 사고 ${T.cat.bad}번` : ''}`;
-    $('#night-chart').innerHTML = (T.report ? report(T.report) : '') + chart(G.hist);
+    $('#night-chart').innerHTML = (T.wish ? wishCard(T.wish) : '') + (T.report ? report(T.report) : '') + chart(G.hist);
     $('#next').textContent = `${T.day + 1}일째 아침`;
     mode('night');
     if (S) S.play('night');
     if (h && n) document.title = `${T.day}일째, 초보 요괴 하숙집`;
+  }
+  function wishCard(w) {
+    const dots = `도장 ${w.stamps}개`,
+      next = YH.DECOR.find(d => d[0] > w.stamps);
+    return `<div class="card${w.ok ? ' won' : ''}"><h3>${w.ok ? '오늘의 목표를 이뤘어요' : '오늘의 목표는 다음 기회에'}</h3><p>${esc(w.text)}. ${w.ok ? '내일은 간식이 하나 더 있어요.' : ''}</p><p>${w.gift ? esc(w.gift[3]) + '.' : next ? `${dots}. ${next[0]}개가 되면 부엌에 ${josa(next[2], '이', '가')} 걸려요.` : dots + '를 모았어요.'}</p></div>`;
   }
   function report(R) {
     const p = v => Math.round(v * 100) + '%';
@@ -325,7 +334,7 @@
         .reverse()
         .map(
           b =>
-            `<li class="${b.y > 0 ? 'g' : ''}"><b>${b.shown ? '시범' : b.y > 0 ? '칭찬' : '꾸중'}</b><span>${YH.ACTS[b.a].name}, ${HW(b.p)}${b.hint ? ' (하려던 생각)' : b.w < 0.95 ? ` (몫 ${pct(b.w)})` : ''}</span><span>${b.before.toFixed(2)} → ${b.after.toFixed(2)}</span></li>`
+            `<li class="${b.y > 0 ? 'g' : ''}"><b>${b.shown ? '시범' : b.seen ? '구경' : b.own ? '헛수고' : b.y > 0 ? '칭찬' : '꾸중'}</b><span>${YH.ACTS[b.a].name}, ${HW(b.p)}${b.seen ? ' (어깨너머로 봄)' : b.own ? ' (혼자 깨달음)' : b.hint ? ' (하려던 생각)' : b.w < 0.95 ? ` (몫 ${pct(b.w)})` : ''}</span><span>${b.before.toFixed(2)} → ${b.after.toFixed(2)}</span></li>`
         )
         .join('');
       return [
@@ -517,7 +526,7 @@
         y = H() * 0.24;
       }
       const small = W() <= 820,
-        top = small ? 168 : 14;
+        top = small ? $('#memo').offsetHeight + 34 : 14;
       if (x > -900) {
         x = CK.clamp(x, 10, W() - w - 10);
         y = CK.clamp(y, top, H() * 0.6);
