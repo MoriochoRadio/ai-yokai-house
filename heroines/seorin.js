@@ -16,11 +16,11 @@
   function wear(rig, P) {
     const col = (y, base) => CK.mixc(base || PAL.hair, PAL.hairDeep, smooth(1.60, 1.44, y) * .55);
     // 밑머리와 뒤로 빗어 넘긴 결
-    let G = rig.geo(); const line = curve([[0, 36], [30, 32], [55, 12], [75, -6], [92, -12], [110, -40], [180, -58]]);
+    let G = rig.geo(); const line = curve([[0, 36], [30, 32], [52, 14], [64, -4], [76, -14], [92, -16], [110, -40], [180, -58]]);
     CK.cap(G, line, y => col(y), .007);
     const rnd = CK.rand(7), partAz = 16; let id = 1;
     const nape = [.030, 1.425, -.088];
-    for (let i = 0; i < 15; i++) { const u = i / 14, az = mix(68, 292, u), a = az > 180 ? az - 360 : az, e0 = 72 - 20 * Math.abs(Math.cos(az * Math.PI / 180)), eM = mix(20, 6, Math.abs(a) / 180), wd = .023; const mid = shell(a * .97, eM, .024), low = shell(a > 0 ? mix(a, 165, .45) : mix(a, -170, .5), -26, .016); CK.hairLock(G, { pts: [shell(a * .8 + partAz * .3, e0, .012), shell(a * .93, 48, .024), mid, low, nape], width: t => wd * (t < .75 ? .55 + .45 * smooth(0, .3, t) : mix(1, .45, smooth(.75, 1, t))), thick: t => .009 * (1 - .5 * t), col: (t, k) => col(mix(1.6, 1.42, t)), id: id++, nt: 20, line: .9 }); }
+    for (let i = 0; i < 15; i++) { const u = i / 14, az = mix(68, 292, u), a = az > 180 ? az - 360 : az, e0 = 72 - 20 * Math.abs(Math.cos(az * Math.PI / 180)), eM = mix(20, 6, Math.abs(a) / 180), wd = .023; const mid = shell(a * .97, eM, .024), low = shell(a > 0 ? mix(a, 165, .45) : mix(a, -170, .5), -26, .016); CK.hairLock(G, { pts: [shell(a * .8 + partAz * .3, e0, .016), shell(a * .93, 50, .030), mid, low, nape], width: t => wd * (t < .75 ? .55 + .45 * smooth(0, .3, t) : mix(1, .45, smooth(.75, 1, t))), thick: t => .009 * (1 - .5 * t), col: (t, k) => col(mix(1.6, 1.42, t)), id: id++, nt: 20, line: .9 }); }
     // 땋은 머리
     const bw = CK.joined(['braid0', 'braid1', 'braid2', 'braid3', 'braid4'], [.5, .625, .75, .875, 1], 'UpperChest'), wB = t => t < .20 ? [['Head', 1 - t / .2 * .6], ['UpperChest', t / .2 * .6]] : t < .40 ? [['Head', .4 * (1 - smooth(.2, .40, t))], ['UpperChest', 1 - .4 * (1 - smooth(.2, .40, t))]] : bw(t);
     CK.braid(G, { pts: BR, n: 27, r: t => mix(.0200, .0125, smooth(.2, 1, t)) * mix(1, .9, smooth(.1, 0, t)), up: (t, p) => t < .25 ? V.norm([.6, .6, -.4]) : V.norm([.25, .35 * smooth(.5, .3, t), 1]), col: t => CK.mixc(CK.mixc(PAL.hair, PAL.hairDeep, .25), PAL.tip, smooth(.55, 1, t)), w: wB });
@@ -33,6 +33,7 @@
     // 큰 가닥: 가르마 왼쪽(+x)은 옆으로 넘기고, 오른쪽은 비스듬히. 끝이 저마다 다른 쪽으로 휩니다
     B(30, [[.052, 1.552, .111], [.078, 1.528, .101], [.099, 1.493, .078]], .0185, { roll: .25 }); B(50, [[.080, 1.537, .087], [.100, 1.492, .066], [.103, 1.440, .066]], .0160, { roll: .2 });
     B(8, [[.012, 1.550, .118], [.014, 1.520, .121], [.004, 1.493, .118]], .0130, { sharp: 1.4 }); B(-9, [[-.020, 1.546, .117], [-.042, 1.517, .113], [-.070, 1.499, .098]], .0205, { roll: -.2 }); B(-32, [[-.056, 1.540, .105], [-.080, 1.507, .090], [-.099, 1.482, .070]], .0185, { roll: -.2 }); B(-52, [[-.082, 1.532, .085], [-.100, 1.488, .066], [-.101, 1.436, .066]], .0160, { roll: -.2 });
+    B(18, [[.036, 1.558, .112], [.044, 1.545, .112], [.050, 1.528, .108]], .0230, { lift: -.010, th: .006 }); B(-46, [[-.072, 1.550, .088], [-.082, 1.528, .080], [-.090, 1.505, .070]], .0210, { lift: -.010, th: .006 });
     // 사이사이 가는 가닥과 바깥으로 튀는 잔머리
     B(20, [[.034, 1.550, .118], [.046, 1.527, .118], [.050, 1.500, .112]], .0060, { lift: .004, sharp: 1.3 }); B(1, [[-.002, 1.548, .121], [-.011, 1.522, .122], [-.026, 1.506, .117]], .0062, { lift: .003, sharp: 1.3 }); B(-20, [[-.038, 1.544, .114], [-.058, 1.520, .106], [-.082, 1.512, .090]], .0058, { lift: .005, sharp: 1.3 }); B(40, [[.068, 1.547, .102], [.090, 1.527, .088], [.110, 1.512, .064]], .0060, { lift: .005, sharp: 1.3 });
     for (const s of [1, -1]) {
@@ -40,7 +41,7 @@
       CK.lock(G, { pts: [shell(s * 36 + 5, 66, .018), shell(s * 60, 38, .032), ...p], up: near, width: shape(.0165, 1.45), thick: full(.0105), col: tint(1.6, 1.40, .85, .5), w: CK.joined(J, ts, 'Head'), id: id++, nt: 40, line: .85 });
       CK.lock(G, { pts: [shell(s * 44 + 5, 62, .020), shell(s * 66, 36, .036), ...p.map((q, i) => [q[0] + s * (.006 + i * .0015), q[1] + .012 + i * .006, q[2] - .010 - i * .003])], up: near, width: shape(.0085, 1.3), thick: full(.0075), col: tint(1.58, 1.42, .9, .45), w: CK.joined(J, ts, 'Head'), id: id++, nt: 40, line: .7 });
       // 볼 옆으로 부풀었다 안으로 말리는 가닥, 귀 뒤 가닥, 정수리에서 뜨는 가닥
-      CK.lock(G, { pts: [shell(s * 62, 46, .024), shell(s * 76, 18, .034), [s * .114, 1.468, .036], [s * .112, 1.425, .050], [s * .094, 1.392, .066]], up: near, width: shape(.0140, 1.6), thick: full(.0095), col: tint(1.57, 1.44, .7), w: CK.joined([S + 0, S + 1], [.72, .95], 'Head'), id: id++, nt: 28, line: .85 });
+      CK.lock(G, { pts: [shell(s * 62, 46, .024), shell(s * 76, 18, .034), [s * .115, 1.468, .036], [s * .114, 1.425, .046], [s * .102, 1.385, .058]], up: (t, q) => V.norm(V.lerp(CK.outOf(q), [s, 0, .45], smooth(.4, .9, t))), width: shape(.0140, 1.25), thick: full(.0095), col: tint(1.57, 1.44, .7), w: CK.joined([S + 0, S + 1], [.72, .95], 'Head'), id: id++, nt: 28, line: .85 });
       CK.lock(G, { pts: [shell(s * 88, 40, .020), shell(s * 100, 10, .030), [s * .106, 1.456, -.012], [s * .098, 1.410, -.006], [s * .076, 1.380, -.010]], up: (t, q) => V.norm(V.lerp(CK.outOf(q), [s, 0, .2], smooth(.3, .8, t))), width: shape(.0165, 1.6), thick: full(.010), col: tint(1.55, 1.42, .7), w: CK.joined([S + 0], [.8], 'Head'), id: id++, nt: 28, line: .85 });
       CK.lock(G, { pts: [shell(s * 70, 72, .016), shell(s * 82, 48, .034), shell(s * 92, 24, .040), [s * .124, 1.520, -.014]], up: (t, q) => CK.outOf(q), width: shape(.0085, 1.3), thick: full(.007), col: tint(1.6, 1.52, .4), w: () => [['Head', 1]], id: id++, nt: 20, line: .7 });
     }
@@ -57,7 +58,7 @@
 
     // 저고리
     G = rig.geo(); const white = p => CK.mixc(PAL.jeogori, '#d9e6fa', smooth(1.2, 1.05, p[1]));
-    CK.top(G, { y0: 1.030, y1: 1.366, ease: .003, flare: .012, col: white, vneck: (x, y) => y > 1.352 || y > 1.268 && Math.abs(x) < (y - 1.264) * .56 + .006 });
+    CK.top(G, { y0: 1.030, y1: 1.366, ease: .003, flare: .020, col: white, vneck: (x, y) => y > 1.352 || y > 1.268 && Math.abs(x) < (y - 1.264) * .56 + .006 });
     P.wearGeo(G.build(), { map: CK.tex(bodyMap(), { wrapS: THREE.RepeatWrapping }), shade: [.72, .78, .96], line: '#3c4c8c', side: THREE.DoubleSide, edge: .06, rim: .25 }); G = rig.geo();
     for (const s of [1, -1]) CK.sleeve(G, s, { r: curve([[0, .053], [.12, .049], [.5, .044], [1, .044]]), drop: curve([[0, .062], [.15, .054], [.45, .070], [.72, .102], [.9, .096], [1, .074]]), flat: .92, col: t => t > .875 ? CK.hex(PAL.cuff) : CK.mixc(PAL.jeogori, '#cfe0f8', smooth(.45, .87, t)), lining: '#8ea6d8' });
     P.wearGeo(G.build(), { map: CK.tex(sleeveMap(), { wrapS: THREE.RepeatWrapping }), shade: [.72, .78, .96], line: '#3c4c8c', side: THREE.DoubleSide, edge: .06, rim: .25 });
@@ -72,7 +73,7 @@
     P.wearGeo(G.build(), { shade: [.80, .62, .74], line: '#6b2a3a', side: THREE.DoubleSide, rim: .3 });
 
     // 치마와 앞치마
-    const sk = { y0: 1.075, y1: .105, pleats: 15, deep: .019, profile: [[0, .088], [.03, .099], [.07, .122], [.15, .150], [.26, .160], [.45, .172], [.72, .212], [1, .275]], col: t => { const c = t < .55 ? CK.mixc(PAL.skirt0, PAL.skirt1, t / .55) : CK.mixc(PAL.skirt1, PAL.skirt2, smooth(.55, 1, t)); return c; }, lining: '#27315f' };
+    const sk = { y0: 1.075, y1: .105, pleats: 15, deep: .019, profile: [[0, .088], [.03, .094], [.07, .110], [.15, .148], [.26, .160], [.45, .172], [.72, .212], [1, .275]], col: t => { const c = t < .55 ? CK.mixc(PAL.skirt0, PAL.skirt1, t / .55) : CK.mixc(PAL.skirt1, PAL.skirt2, smooth(.55, 1, t)); return c; }, lining: '#27315f' };
     const w0 = rig.warp([0, sk.y0, 0])[1], w1 = rig.warp([0, sk.y1, 0])[1]; P.cloth.sk0.value.set(w0, w1, 0, 0);
     G = rig.geo(); CK.skirt(G, sk); P.wearGeo(G.build(), { map: CK.tex(skirtMap(), { wrapS: THREE.RepeatWrapping }), cloth: P.cloth, shade: [.68, .70, .90], line: '#1c2450', side: THREE.DoubleSide, edge: .02, rim: .22 });
     G = rig.geo(); CK.panel(G, { skirt: sk, t0: .0, t1: .60, half: u => mix(.62, .86, smooth(0, .5, u)), off: .010, round: .05, col: PAL.apron }); P.wearGeo(G.build(), { map: CK.tex(apronMap()), cloth: P.cloth, shade: [.84, .74, .80], line: '#7a4a48', side: THREE.DoubleSide, edge: .02, rim: .2 });
