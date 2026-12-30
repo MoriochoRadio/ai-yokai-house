@@ -759,16 +759,27 @@
     // 몸판
     let G = rig.geo();
     const armY = x => 1.262 + 0 * x,
-      top = K.halter ? th => 1.345 : K.top,
+      // 등 쪽 옷 끝: 겨드랑이에서 등 가운데로 부드럽게 올라갑니다
+      backTop = th => {
+        const a = Math.abs(Math.atan2(Math.sin(th), Math.cos(th)));
+        return mix(1.237, 1.292, smooth(1.85, 2.75, a));
+      },
+      top = K.halter
+        ? th => {
+            const a = Math.abs(Math.atan2(Math.sin(th), Math.cos(th)));
+            return a > 1.8 ? backTop(th) : mix(1.345, 1.237, smooth(1.5, 1.8, a));
+          }
+        : K.top,
       keep = K.halter
         ? p => {
             const ax = Math.abs(p[0]),
               y = p[1];
             if (y < 1.235) return true;
-            const edge = mix(0.108, 0.052, Math.pow(smooth(1.225, 1.35, y), 0.8));
+            if (p[2] < -0.012) return true;
+            const edge = halterEdge(y);
             if (ax > edge) return false;
             if (p[2] > 0 && y > 1.262 && ax < (y - 1.262) * 0.86) return false;
-            return p[2] > 0 || y < 1.3 - 0;
+            return true;
           }
         : null;
     CK.bodice(G, {
@@ -840,6 +851,19 @@
           w: (t, p) => wB(p)
         });
       };
+      CK.strip(G, {
+        pts: Array.from({ length: 25 }, (_, i) => {
+          const th = mix(1.88, 2 * PI - 1.88, i / 24);
+          return fit(backTop(th) - 0.001, th, 0.0055);
+        }),
+        nt: 70,
+        up: (t, p) => V.norm([p[0], 0.1, p[2]]),
+        width: 0.0055,
+        thick: 0.003,
+        col: PAL.cuff,
+        w: (t, p) => wB(p),
+        line: 0.6
+      });
       col(-1, PAL.cuff, 0.0125, 0.006, 0);
       col(-1, '#ffffff', 0.0046, 0.01, 0.01);
       col(1, PAL.cuff, 0.0125, 0.01, 0);
@@ -1293,10 +1317,23 @@
       g.restore();
     }
   };
+  // 어깨만 트인 몸판의 진동 둘레: 높이마다 천이 닿는 x
+  const halterEdge = y => mix(0.108, 0.052, Math.pow(smooth(1.225, 1.35, y), 0.8));
+  const hold = K => p => {
+    const [x, y, z] = p,
+      ax = Math.abs(x);
+    if (y < 1.04) return 0;
+    const low = smooth(0.15, 0.118, ax) * smooth(1.25, 1.225, y);
+    if (!K.halter) return low;
+    const e = halterEdge(y);
+    return Math.max(low, smooth(e + 0.035, e - 0.004, ax) * smooth(1.36, 1.3, y));
+  };
   const tuck = K => p => {
-    const [x, y] = p,
+    const [x, y, z] = p,
       ax = Math.abs(x);
     if (y > 1.1 && y < 1.236 && ax < 0.14) return 0.007;
+    if (K.halter && y >= 1.236 && y < 1.262 && z > -0.012 && ax < halterEdge(y) - 0.006) return 0.006;
+    if (K.halter && z <= -0.012 && y >= 1.236 && ax < 0.13 - (y - 1.236) * 1.1 && y < 1.283) return 0.006;
     if (ax < 0.2 && K.skirt && y < 0.86 && y > 0.705) return 0.012;
     if (ax < 0.2 && K.short && y < 0.86 && y > 0.72) return 0.01;
     if (ax > 0.185 && ax < 0.5) return mix(0.01, 0.018, Math.exp(-Math.pow((ax - 0.327) / 0.06, 2)));
@@ -1324,6 +1361,7 @@
         through: 0.5,
         socks: K.sock > 0.3 ? { y: K.sock, color: PAL.sock, fat: 0.0015 } : null,
         tuck: tuck(K),
+        hold: hold(K),
         cut: p => p[1] < 0.16
       }
     };

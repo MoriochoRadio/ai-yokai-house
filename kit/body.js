@@ -584,6 +584,29 @@
         const f = so.fat || 0;
         P.setXYZ(i, P.getX(i) + N.getX(i) * f, y + N.getY(i) * f, P.getZ(i) + N.getZ(i) * f);
       }
+      // 몸판에 덮인 살은 몸판과 같은 뼈를 따라가야 팔을 들어도 옷 밖으로 나오지 않습니다. spec.hold(p)는 그 정도(0~1)
+      const hd = spec.hold ? spec.hold(q) : 0;
+      if (hd > 0.01) {
+        const S = p.g.attributes.skinIndex,
+          W = p.g.attributes.skinWeight,
+          m = {};
+        for (let k = 0; k < 4; k++) {
+          const j = S.array[i * 4 + k];
+          m[j] = (m[j] || 0) + W.array[i * 4 + k] * (1 - hd);
+        }
+        let sum = 0;
+        const B = CK.bodyW(q[1]).filter(b => b[1] > 0);
+        for (const b of B) sum += b[1];
+        for (const b of B) m[rig.index[b[0]]] = (m[rig.index[b[0]]] || 0) + (b[1] / sum) * hd;
+        const L = Object.entries(m)
+            .sort((x, y) => y[1] - x[1])
+            .slice(0, 4),
+          t = L.reduce((n, x) => n + x[1], 0);
+        for (let k = 0; k < 4; k++) {
+          S.array[i * 4 + k] = L[k] ? +L[k][0] : 0;
+          W.array[i * 4 + k] = L[k] ? L[k][1] / t : 0;
+        }
+      }
       const k = spec.tuck ? spec.tuck(q) : 0;
       if (k) {
         P.setXYZ(i, P.getX(i) - N.getX(i) * k, y - N.getY(i) * k, P.getZ(i) - N.getZ(i) * k);

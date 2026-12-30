@@ -769,6 +769,7 @@
       brow: '#4a3a4c',
       through: 0.45,
       socks: { y: 0.59, color: PAL.black, fat: 0.0015 },
+      hold: p => (p[1] < 1.04 ? 0 : smooth(0.15, 0.118, Math.abs(p[0])) * smooth(1.262, 1.232, p[1])),
       tuck: p =>
         p[1] > 1.1 && p[1] < 1.234 && Math.abs(p[0]) < 0.14
           ? 0.007
