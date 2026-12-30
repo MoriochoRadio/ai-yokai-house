@@ -3,7 +3,13 @@
   'use strict';
   const CK = root.CK;
   // 모든 인물과 물건이 함께 쓰는 빛
-  CK.light = { dir: { value: new THREE.Vector3(.45, .62, .75).normalize() }, amb: { value: new THREE.Color(1, 1, 1) }, rim: { value: new THREE.Color(1, 1, 1) }, res: { value: new THREE.Vector2(1280, 720) }, px: { value: 1.6 } };
+  CK.light = {
+    dir: { value: new THREE.Vector3(0.45, 0.62, 0.75).normalize() },
+    amb: { value: new THREE.Color(1, 1, 1) },
+    rim: { value: new THREE.Color(1, 1, 1) },
+    res: { value: new THREE.Vector2(1280, 720) },
+    px: { value: 1.6 }
+  };
   const VERT = `
     attribute vec3 aux, oNormal; attribute vec3 color;
     varying vec3 vN, vC, vA, vW, vH; varying vec2 vUv;
@@ -123,24 +129,161 @@
   const THR = `
     varying vec3 vN, vC, vA, vW, vH; varying vec2 vUv; uniform sampler2D face; uniform vec4 faceBox; uniform vec3 amb; uniform float alpha;
     void main(){ if (vA.z < .5) discard; vec2 q = (vH.xy - faceBox.xy) / faceBox.zw; if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) discard; vec4 t = texture2D(face, q); gl_FragColor = vec4(t.rgb * amb * alpha, t.a * alpha); }`;
-  const c3 = v => { const a = typeof v === 'string' ? CK.hex(v) : v; return new THREE.Color().setRGB(a[0], a[1], a[2], THREE.LinearSRGBColorSpace); };
+  const c3 = v => {
+    const a = typeof v === 'string' ? CK.hex(v) : v;
+    return new THREE.Color().setRGB(a[0], a[1], a[2], THREE.LinearSRGBColorSpace);
+  };
   CK.c3 = c3;
   // o: shade 그림자 곱, soft 경계 부드러움, edge 경계 위치, map, face, hair, cloth(uniform 묶음), side
   CK.toon = o => {
-    o = o || {}; const L = CK.light, u = { dir: L.dir, amb: o.amb || L.amb, rim: L.rim, res: L.res, px: L.px, shade: { value: c3(o.shade || [.72, .74, .88]) }, lineC: { value: c3(o.line || '#2a2444') }, glow: o.glow || { value: new THREE.Color(0, 0, 0) }, soft: { value: o.soft == null ? .035 : o.soft }, edge: { value: o.edge == null ? .1 : o.edge }, shine: { value: o.shine == null ? .8 : o.shine }, alpha: { value: o.alpha == null ? 1 : o.alpha }, rimW: { value: o.rim == null ? .38 : o.rim } }, def = {};
-    if (o.map) { def.MAP = 1; u.map = { value: o.map }; } if (o.tint) def.TINT = 1; if (o.flat) def.FLAT = 1; if (o.deco) { def.DECO = 1; u.deco = { value: o.deco }; u.decoA = { value: new THREE.Vector3() }; u.blushC = { value: c3(o.blush || '#f29aa5') }; } if (o.headInv) { def.HEAD = 1; u.headInv = o.headInv; } if (o.face) { def.FACE = 1; u.face = { value: o.face }; u.faceBox = { value: o.faceBox }; } if (o.hair) { def.HAIR = 1; u.shineC = { value: c3(o.shineC || '#ffffff') }; u.strand = { value: c3(o.strand || [.8, .84, .95]) }; } if (o.cloth) { def.CLOTHY = 1; Object.assign(u, o.cloth); }
-    const mk = (extra, p) => new THREE.ShaderMaterial(Object.assign({ uniforms: u, defines: Object.assign({}, def, extra), vertexShader: VERT, fragmentShader: FRAG, side: o.side || THREE.FrontSide }, p));
-    const m = mk({}, { transparent: (o.alpha != null && o.alpha < 1), premultipliedAlpha: false }); m.outline = () => mk({ OUTLINE: 1 }, { side: THREE.BackSide }); m.u = u; return m;
+    o = o || {};
+    const L = CK.light,
+      u = {
+        dir: L.dir,
+        amb: o.amb || L.amb,
+        rim: L.rim,
+        res: L.res,
+        px: L.px,
+        shade: { value: c3(o.shade || [0.72, 0.74, 0.88]) },
+        lineC: { value: c3(o.line || '#2a2444') },
+        glow: o.glow || { value: new THREE.Color(0, 0, 0) },
+        soft: { value: o.soft == null ? 0.035 : o.soft },
+        edge: { value: o.edge == null ? 0.1 : o.edge },
+        shine: { value: o.shine == null ? 0.8 : o.shine },
+        alpha: { value: o.alpha == null ? 1 : o.alpha },
+        rimW: { value: o.rim == null ? 0.38 : o.rim }
+      },
+      def = {};
+    if (o.map) {
+      def.MAP = 1;
+      u.map = { value: o.map };
+    }
+    if (o.tint) def.TINT = 1;
+    if (o.flat) def.FLAT = 1;
+    if (o.deco) {
+      def.DECO = 1;
+      u.deco = { value: o.deco };
+      u.decoA = { value: new THREE.Vector3() };
+      u.blushC = { value: c3(o.blush || '#f29aa5') };
+    }
+    if (o.headInv) {
+      def.HEAD = 1;
+      u.headInv = o.headInv;
+    }
+    if (o.face) {
+      def.FACE = 1;
+      u.face = { value: o.face };
+      u.faceBox = { value: o.faceBox };
+    }
+    if (o.hair) {
+      def.HAIR = 1;
+      u.shineC = { value: c3(o.shineC || '#ffffff') };
+      u.strand = { value: c3(o.strand || [0.8, 0.84, 0.95]) };
+    }
+    if (o.cloth) {
+      def.CLOTHY = 1;
+      Object.assign(u, o.cloth);
+    }
+    const mk = (extra, p) =>
+      new THREE.ShaderMaterial(
+        Object.assign(
+          { uniforms: u, defines: Object.assign({}, def, extra), vertexShader: VERT, fragmentShader: FRAG, side: o.side || THREE.FrontSide },
+          p
+        )
+      );
+    const m = mk({}, { transparent: o.alpha != null && o.alpha < 1, premultipliedAlpha: false });
+    m.outline = () => mk({ OUTLINE: 1 }, { side: THREE.BackSide });
+    m.u = u;
+    return m;
   };
   // 앞머리 너머로 비치는 눈썹과 눈
-  CK.through = (o) => new THREE.ShaderMaterial({ uniforms: { face: { value: o.face }, faceBox: { value: o.faceBox }, headInv: o.headInv, amb: CK.light.amb, res: CK.light.res, px: CK.light.px, alpha: { value: o.alpha || .5 } }, defines: { HEAD: 1, THROUGH: (o.push || .03).toFixed(3) }, vertexShader: VERT, fragmentShader: THR, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  CK.through = o =>
+    new THREE.ShaderMaterial({
+      uniforms: {
+        face: { value: o.face },
+        faceBox: { value: o.faceBox },
+        headInv: o.headInv,
+        amb: CK.light.amb,
+        res: CK.light.res,
+        px: CK.light.px,
+        alpha: { value: o.alpha || 0.5 }
+      },
+      defines: { HEAD: 1, THROUGH: (o.push || 0.03).toFixed(3) },
+      vertexShader: VERT,
+      fragmentShader: THR,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor
+    });
   // 얼굴 위에 떨어지는 앞머리 그림자. 얼굴이 스텐실 1을, 머리카락이 0을 남겨 둡니다
-  CK.stencil = (m, ref) => { m.stencilWrite = true; m.stencilRef = ref; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; return m; };
-  CK.hairShadow = o => { const m = new THREE.ShaderMaterial({ uniforms: { dir: CK.light.dir, res: CK.light.res, px: CK.light.px, c: { value: c3(o.color || '#e9c3cf') } }, defines: { HSHADOW: 1 }, vertexShader: VERT, fragmentShader: 'uniform vec3 c; varying vec3 vA; void main(){ gl_FragColor = vec4(c, 1.); }', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor }); m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.EqualStencilFunc; m.stencilZPass = THREE.IncrementStencilOp; return m; };
+  CK.stencil = (m, ref) => {
+    m.stencilWrite = true;
+    m.stencilRef = ref;
+    m.stencilFunc = THREE.AlwaysStencilFunc;
+    m.stencilZPass = THREE.ReplaceStencilOp;
+    return m;
+  };
+  CK.hairShadow = o => {
+    const m = new THREE.ShaderMaterial({
+      uniforms: { dir: CK.light.dir, res: CK.light.res, px: CK.light.px, c: { value: c3(o.color || '#e9c3cf') } },
+      defines: { HSHADOW: 1 },
+      vertexShader: VERT,
+      fragmentShader: 'uniform vec3 c; varying vec3 vA; void main(){ gl_FragColor = vec4(c, 1.); }',
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.DstColorFactor,
+      blendDst: THREE.ZeroFactor
+    });
+    m.stencilWrite = true;
+    m.stencilRef = 1;
+    m.stencilFunc = THREE.EqualStencilFunc;
+    m.stencilZPass = THREE.IncrementStencilOp;
+    return m;
+  };
   // 눈, 눈썹처럼 얇은 그림 층
-  CK.layer = o => new THREE.ShaderMaterial({ uniforms: { map: { value: o.map }, amb: CK.light.amb, res: CK.light.res, px: CK.light.px, dir: CK.light.dir, alpha: { value: o.alpha == null ? 1 : o.alpha } }, defines: o.push ? { THROUGH: o.push.toFixed(3) } : {}, vertexShader: VERT, fragmentShader: 'uniform sampler2D map; uniform vec3 amb; uniform float alpha; varying vec2 vUv; void main(){ vec4 t = texture2D(map, vUv); if (t.a < .004) discard; gl_FragColor = vec4(t.rgb * amb * alpha, t.a * alpha); }', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  CK.layer = o =>
+    new THREE.ShaderMaterial({
+      uniforms: {
+        map: { value: o.map },
+        amb: CK.light.amb,
+        res: CK.light.res,
+        px: CK.light.px,
+        dir: CK.light.dir,
+        alpha: { value: o.alpha == null ? 1 : o.alpha }
+      },
+      defines: o.push ? { THROUGH: o.push.toFixed(3) } : {},
+      vertexShader: VERT,
+      fragmentShader:
+        'uniform sampler2D map; uniform vec3 amb; uniform float alpha; varying vec2 vUv; void main(){ vec4 t = texture2D(map, vUv); if (t.a < .004) discard; gl_FragColor = vec4(t.rgb * amb * alpha, t.a * alpha); }',
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor
+    });
   const eye = new THREE.Matrix4();
-  CK.mesh = (geo, m, skel, parent) => { let x; if (skel) { const n = Math.max(4, Math.ceil(Math.sqrt(skel.bones.length * 4) / 4) * 4); m.uniforms.bs = { value: n }; x = new THREE.SkinnedMesh(geo, m); x.bind(skel, eye); } else x = new THREE.Mesh(geo, m); x.frustumCulled = false; if (parent) parent.add(x); return x; };
+  CK.mesh = (geo, m, skel, parent) => {
+    let x;
+    if (skel) {
+      const n = Math.max(4, Math.ceil(Math.sqrt(skel.bones.length * 4) / 4) * 4);
+      m.uniforms.bs = { value: n };
+      x = new THREE.SkinnedMesh(geo, m);
+      x.bind(skel, eye);
+    } else x = new THREE.Mesh(geo, m);
+    x.frustumCulled = false;
+    if (parent) parent.add(x);
+    return x;
+  };
   // 그림과 외곽선을 한 벌로
-  CK.pair = (geo, mat, skel, parent, noLine) => { const add = m => CK.mesh(geo, m, skel, parent); const a = add(mat), b = noLine ? null : add(mat.outline()); return { mesh: a, line: b }; };
+  CK.pair = (geo, mat, skel, parent, noLine) => {
+    const add = m => CK.mesh(geo, m, skel, parent);
+    const a = add(mat),
+      b = noLine ? null : add(mat.outline());
+    return { mesh: a, line: b };
+  };
 })(typeof self !== 'undefined' ? self : globalThis);

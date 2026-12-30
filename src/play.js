@@ -1,163 +1,1554 @@
 // 하루의 흐름: 망설이고, 하고, 결과를 보고, 반응을 받습니다. 화면(DOM)은 ui 손잡이로만 만집니다.
 (function (root) {
   'use strict';
-  const YH = root.YH, CK = root.CK, { clamp, mix, smooth } = CK, V3 = (x, y, z) => new THREE.Vector3(x, y, z), pick = (a, r) => a[Math.floor((r || Math.random)() * a.length)];
-  YH.SLOTS = 14; YH.CAT_DAY = 3; YH.SOLO = 7; /* 이레마다 가르치지 않고 지켜보는 날 */ // 나비는 사흘째 아침에 옵니다
+  const YH = root.YH,
+    CK = root.CK,
+    { clamp, mix, smooth } = CK,
+    V3 = (x, y, z) => new THREE.Vector3(x, y, z),
+    pick = (a, r) => a[Math.floor((r || Math.random)() * a.length)];
+  YH.SLOTS = 14;
+  YH.CAT_DAY = 3;
+  YH.SOLO = 7; /* 이레마다 가르치지 않고 지켜보는 날 */ // 나비는 사흘째 아침에 옵니다
   // 사고나 결과가 일어났을 때의 몸짓과 표정
-  const REACT = { ladleStuck: ['startle', 'panic'], soupFroze: ['startle', 'panic'], boilOver: ['flail', 'panic'], burnt: ['startle', 'oops'], sinkIce: ['startle', 'surprise'], broke: ['startle', 'squeeze'], rink: ['startle', 'surprise'], plantIce: ['tilt', 'oops'], bingsu: ['proud', 'proud'], tableIce: ['tilt', 'curious'], slid: ['flail', 'panic'], sinkStuck: ['tilt', 'curious'], served: ['bow', 'happy'], servedCool: ['proud', 'smug'], washed: ['proud', 'proud'], mopped: ['proud', 'happy'], watered: ['nod', 'smile'], calmed: ['nod', 'smug'], snowman: ['hop', 'laugh'], nothing: ['tilt', 'oops'], noBowl: ['tilt', 'curious'], noSoup: ['tilt', 'curious'], emptyStir: ['tilt', 'oops'], tidied: ['nod', 'happy'], tookAway: ['tilt', 'oops'], splashed: ['flail', 'squeeze'], dusted: ['proud', 'smug'], achoo: ['shiver', 'squeeze'], catKnock: ['tilt', 'smug'], catBat: ['tilt', 'curious'], catDangle: ['nod', 'smile'], catSun: ['stretch', 'sleepy'], overWater: ['tilt', 'oops'], lukewarm: ['tilt', 'smug'], rawSoup: ['proud', 'smug'], burntSoup: ['proud', 'oops'], potOn: ['nod', 'smug'], fireOff: ['nod', 'smug'], stirred: ['nod', 'happy'] };
+  const REACT = {
+    ladleStuck: ['startle', 'panic'],
+    soupFroze: ['startle', 'panic'],
+    boilOver: ['flail', 'panic'],
+    burnt: ['startle', 'oops'],
+    sinkIce: ['startle', 'surprise'],
+    broke: ['startle', 'squeeze'],
+    rink: ['startle', 'surprise'],
+    plantIce: ['tilt', 'oops'],
+    bingsu: ['proud', 'proud'],
+    tableIce: ['tilt', 'curious'],
+    slid: ['flail', 'panic'],
+    sinkStuck: ['tilt', 'curious'],
+    served: ['bow', 'happy'],
+    servedCool: ['proud', 'smug'],
+    washed: ['proud', 'proud'],
+    mopped: ['proud', 'happy'],
+    watered: ['nod', 'smile'],
+    calmed: ['nod', 'smug'],
+    snowman: ['hop', 'laugh'],
+    nothing: ['tilt', 'oops'],
+    noBowl: ['tilt', 'curious'],
+    noSoup: ['tilt', 'curious'],
+    emptyStir: ['tilt', 'oops'],
+    tidied: ['nod', 'happy'],
+    tookAway: ['tilt', 'oops'],
+    splashed: ['flail', 'squeeze'],
+    dusted: ['proud', 'smug'],
+    achoo: ['shiver', 'squeeze'],
+    catKnock: ['tilt', 'smug'],
+    catBat: ['tilt', 'curious'],
+    catDangle: ['nod', 'smile'],
+    catSun: ['stretch', 'sleepy'],
+    overWater: ['tilt', 'oops'],
+    lukewarm: ['tilt', 'smug'],
+    rawSoup: ['proud', 'smug'],
+    burntSoup: ['proud', 'oops'],
+    potOn: ['nod', 'smug'],
+    fireOff: ['nod', 'smug'],
+    stirred: ['nod', 'happy']
+  };
 
   // 몸을 움직이는 사람. 서린과 나비가 함께 씁니다
   YH.Actor = class {
-    constructor(game, spec, home) { this.g = game; this.P = new CK.Person(spec); this.m = new CK.Motion(this.P); this.x = home.x; this.z = home.z; this.yaw = home.yaw; this.m.place(home.x, home.z, home.yaw); this.v = 0; this.path = []; this.face = home.yaw; this.busy = null; this.shadow = game.K.blob(); game.scene.add(this.P.group); }
-    go(spot, o) { const t = [spot.x, spot.z], P = [], near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < .5; const T = [.92, .62], O = [-.42, 1.25]; if (near([this.x, this.z], T) && t[1] > .8 || near(t, T) && this.z > .8) P.push([.02, .62]); P.push(t); this.path = P; this.face = spot.yaw; this.speed = o && o.speed || 1.05; return () => !this.path.length && Math.abs(Math.atan2(Math.sin(this.yaw - this.face), Math.cos(this.yaw - this.face))) < .12; }
-    step(dt) {
-      const m = this.m; let want = this.face, v = 0; if (this.stun > 0) this.stun -= dt; else if (this.path.length) { const [tx, tz] = this.path[0], dx = tx - this.x, dz = tz - this.z, d = Math.hypot(dx, dz); want = Math.atan2(dx, dz); const last = this.path.length === 1, da = Math.abs(Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw))); v = this.speed * clamp(1.25 - da, .05, 1) * (last ? clamp(d / .35, .28, 1) : 1); if (d < .035 || (!last && d < .2)) { this.path.shift(); } else if (d < .22 && last) { this.x += dx * Math.min(1, v * dt / d); this.z += dz * Math.min(1, v * dt / d); want = this.face; } else { this.x += Math.sin(this.yaw) * v * dt; this.z += Math.cos(this.yaw) * v * dt; } }
-      let e = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)); this.yaw += clamp(e * (1 - Math.exp(-dt * 9)), -dt * 6, dt * 6); this.v += (v - this.v) * (1 - Math.exp(-dt * 9)); m.speed = this.v; m.goal.px = this.x; m.goal.pz = this.z; m.goal.yaw = this.yaw; m.update(dt, this.g.wind); this.shadow.position.x = this.x; this.shadow.position.z = this.z + .02; this.shadow.material.opacity = 1 - (m.air || 0) * 3;
+    constructor(game, spec, home) {
+      this.g = game;
+      this.P = new CK.Person(spec);
+      this.m = new CK.Motion(this.P);
+      this.x = home.x;
+      this.z = home.z;
+      this.yaw = home.yaw;
+      this.m.place(home.x, home.z, home.yaw);
+      this.v = 0;
+      this.path = [];
+      this.face = home.yaw;
+      this.busy = null;
+      this.shadow = game.K.blob();
+      game.scene.add(this.P.group);
     }
-    hand(s, p, o) { this.m.arm[s] = p ? Object.assign({ p }, o) : null; } free() { this.m.arm.L = this.m.arm.R = null; }
-    head() { return this.P.bones.Head.getWorldPosition(V3()); }
+    go(spot, o) {
+      const t = [spot.x, spot.z],
+        P = [],
+        near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.5;
+      const T = [0.92, 0.62],
+        O = [-0.42, 1.25];
+      if ((near([this.x, this.z], T) && t[1] > 0.8) || (near(t, T) && this.z > 0.8)) P.push([0.02, 0.62]);
+      P.push(t);
+      this.path = P;
+      this.face = spot.yaw;
+      this.speed = (o && o.speed) || 1.05;
+      return () => !this.path.length && Math.abs(Math.atan2(Math.sin(this.yaw - this.face), Math.cos(this.yaw - this.face))) < 0.12;
+    }
+    step(dt) {
+      const m = this.m;
+      let want = this.face,
+        v = 0;
+      if (this.stun > 0) this.stun -= dt;
+      else if (this.path.length) {
+        const [tx, tz] = this.path[0],
+          dx = tx - this.x,
+          dz = tz - this.z,
+          d = Math.hypot(dx, dz);
+        want = Math.atan2(dx, dz);
+        const last = this.path.length === 1,
+          da = Math.abs(Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)));
+        v = this.speed * clamp(1.25 - da, 0.05, 1) * (last ? clamp(d / 0.35, 0.28, 1) : 1);
+        if (d < 0.035 || (!last && d < 0.2)) {
+          this.path.shift();
+        } else if (d < 0.22 && last) {
+          this.x += dx * Math.min(1, (v * dt) / d);
+          this.z += dz * Math.min(1, (v * dt) / d);
+          want = this.face;
+        } else {
+          this.x += Math.sin(this.yaw) * v * dt;
+          this.z += Math.cos(this.yaw) * v * dt;
+        }
+      }
+      let e = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw));
+      this.yaw += clamp(e * (1 - Math.exp(-dt * 9)), -dt * 6, dt * 6);
+      this.v += (v - this.v) * (1 - Math.exp(-dt * 9));
+      m.speed = this.v;
+      m.goal.px = this.x;
+      m.goal.pz = this.z;
+      m.goal.yaw = this.yaw;
+      m.update(dt, this.g.wind);
+      this.shadow.position.x = this.x;
+      this.shadow.position.z = this.z + 0.02;
+      this.shadow.material.opacity = 1 - (m.air || 0) * 3;
+    }
+    hand(s, p, o) {
+      this.m.arm[s] = p ? Object.assign({ p }, o) : null;
+    }
+    free() {
+      this.m.arm.L = this.m.arm.R = null;
+    }
+    head() {
+      return this.P.bones.Head.getWorldPosition(V3());
+    }
   };
 
   YH.Game = class {
     // o: scene, K 부엌, cam, ui, rnd, save
     constructor(o) {
-      Object.assign(this, o); this.rnd = o.rnd || Math.random; this.h = new YH.House({ rnd: this.rnd }); this.h.onEvent = e => this.event(e); this.scene = o.K.scene; this.s = { heat: .2, shy: 0, nerves: 0, habit: 0, trust: .3 }; this.mind = new YH.Mind({ rnd: this.rnd, nature: YH.NATURE.seorin }); this.who = 'seorin'; this.SAY = YH.SAY; this.sel = 'seorin'; this.cat = null; this.queue = []; this.allow = this.allowFor(this); this.A = new YH.Actor(this, CK.SEORIN, YH.SPOT.owner); this.mode = 'title'; this.co = null; this.wait = 0; this.slot = 0; this.t = 0; this.shot = 'room'; this.shotT = 0; this.album = {}; this.hist = []; this.today = null; this.intent = null; this.left = { show: 3, snack: 2 }; this.speed = 1; this.wind = { x: 0, z: 0 }; this.camP = V3(0, 1.5, 4.4); this.camL = V3(0, 1.2, 0); this.camF = 30; this.guests = [];
+      Object.assign(this, o);
+      this.rnd = o.rnd || Math.random;
+      this.h = new YH.House({ rnd: this.rnd });
+      this.h.onEvent = e => this.event(e);
+      this.scene = o.K.scene;
+      this.s = { heat: 0.2, shy: 0, nerves: 0, habit: 0, trust: 0.3 };
+      this.mind = new YH.Mind({ rnd: this.rnd, nature: YH.NATURE.seorin });
+      this.who = 'seorin';
+      this.SAY = YH.SAY;
+      this.sel = 'seorin';
+      this.cat = null;
+      this.queue = [];
+      this.allow = this.allowFor(this);
+      this.A = new YH.Actor(this, CK.SEORIN, YH.SPOT.owner);
+      this.mode = 'title';
+      this.co = null;
+      this.wait = 0;
+      this.slot = 0;
+      this.t = 0;
+      this.shot = 'room';
+      this.shotT = 0;
+      this.album = {};
+      this.hist = [];
+      this.today = null;
+      this.intent = null;
+      this.left = { show: 3, snack: 2 };
+      this.speed = 1;
+      this.wind = { x: 0, z: 0 };
+      this.camP = V3(0, 1.5, 4.4);
+      this.camL = V3(0, 1.2, 0);
+      this.camF = 30;
+      this.guests = [];
     }
     // 두 사람이 함께 쓰는 부엌: 같은 자리나 걸레를 동시에 잡지 않게
-    allowFor(R) { const can = {}; for (const id of YH.CAN[R.who]) can[YH.ACT[id].i] = 1; const g = R.main || R; return a => { if (!can[a]) return false; const O = R === g ? g.cat : g, n = O && O.co && (O.now || O.intent); if (!n) return true; const A = YH.ACTS[a], B = YH.ACTS[n.a], sp = YH.SPOT; return A.where !== B.where && !(A.where === 'owner' && B.where === 'owner') && Math.hypot(sp[A.where].x - sp[B.where].x, sp[A.where].z - sp[B.where].z) > .85; }; }
+    allowFor(R) {
+      const can = {};
+      for (const id of YH.CAN[R.who]) can[YH.ACT[id].i] = 1;
+      const g = R.main || R;
+      return a => {
+        if (!can[a]) return false;
+        const O = R === g ? g.cat : g,
+          n = O && O.co && (O.now || O.intent);
+        if (!n) return true;
+        const A = YH.ACTS[a],
+          B = YH.ACTS[n.a],
+          sp = YH.SPOT;
+        return (
+          A.where !== B.where &&
+          !(A.where === 'owner' && B.where === 'owner') &&
+          Math.hypot(sp[A.where].x - sp[B.where].x, sp[A.where].z - sp[B.where].z) > 0.85
+        );
+      };
+    }
     // 나비를 들입니다. 배우는 머리와 기분은 따로 갖고, 부엌과 하루는 서린과 함께 씁니다
     addCat(q) {
-      const g = this, c = Object.create(this); Object.assign(c, { main: g, who: 'nabi', SAY: YH.SAY_NABI, s: { heat: .2, shy: 0, nerves: 0, habit: 0, trust: .25, keen: .8 }, mind: new YH.Mind({ rnd: this.rnd, nature: YH.NATURE.nabi }), A: new YH.Actor(this, CK.NABI, YH.SPOT.sun), co: null, wait: 0, intent: null, now: null, demo: null, lastLine: '', slipAt: 0, today: this.catDayLog() });
-      for (const k of ['lad', 'held', 'mopP', 'mopOn', 'canOn', 'canP', 'doorOn', 'popOn', 'gust']) Object.defineProperty(c, k, { get: () => g[k], set: v => { g[k] = v; } }); c.allow = this.allowFor(c); this.cat = c; if (q) { c.mind.load(q.mind); Object.assign(c.s, q.s); }
-      c.burstShy = function () { const m = this.A.m; this.s.shy = .1; this.s.keen = .1; m.play('stretch'); m.flash('pout', 2.2); this.say('bored'); }; this.guests = [c.A]; return c;
+      const g = this,
+        c = Object.create(this);
+      Object.assign(c, {
+        main: g,
+        who: 'nabi',
+        SAY: YH.SAY_NABI,
+        s: { heat: 0.2, shy: 0, nerves: 0, habit: 0, trust: 0.25, keen: 0.8 },
+        mind: new YH.Mind({ rnd: this.rnd, nature: YH.NATURE.nabi }),
+        A: new YH.Actor(this, CK.NABI, YH.SPOT.sun),
+        co: null,
+        wait: 0,
+        intent: null,
+        now: null,
+        demo: null,
+        lastLine: '',
+        slipAt: 0,
+        today: this.catDayLog()
+      });
+      for (const k of ['lad', 'held', 'mopP', 'mopOn', 'canOn', 'canP', 'doorOn', 'popOn', 'gust'])
+        Object.defineProperty(c, k, {
+          get: () => g[k],
+          set: v => {
+            g[k] = v;
+          }
+        });
+      c.allow = this.allowFor(c);
+      this.cat = c;
+      if (q) {
+        c.mind.load(q.mind);
+        Object.assign(c.s, q.s);
+      }
+      c.burstShy = function () {
+        const m = this.A.m;
+        this.s.shy = 0.1;
+        this.s.keen = 0.1;
+        m.play('stretch');
+        m.flash('pout', 2.2);
+        this.say('bored');
+      };
+      this.guests = [c.A];
+      return c;
     }
-    catDayLog() { return { useful: 0, bad: 0, acts: [], fb: 0, praise: 0, scold: 0 }; }
-    get picked() { return this.sel === 'nabi' && this.cat ? this.cat : this; }
-    pick(who) { if (who === 'nabi' && !this.cat) return; this.sel = who; this.shotT = 0; this.ui.pick && this.ui.pick(who); }
-    later(sec, f) { this.queue.push({ t: sec, f }); }
+    catDayLog() {
+      return { useful: 0, bad: 0, acts: [], fb: 0, praise: 0, scold: 0 };
+    }
+    get picked() {
+      return this.sel === 'nabi' && this.cat ? this.cat : this;
+    }
+    pick(who) {
+      if (who === 'nabi' && !this.cat) return;
+      this.sel = who;
+      this.shotT = 0;
+      this.ui.pick && this.ui.pick(who);
+    }
+    later(sec, f) {
+      this.queue.push({ t: sec, f });
+    }
     // 나비의 하루. 차례마다 귀담아듣는 마음(keen)이 오르내리고, 꼬리에 그대로 드러납니다
-    *catDay() { const s = this.s; yield 2 + this.rnd() * 2; for (;;) { s.keen = clamp(s.keen + (this.rnd() - .48) * .75, .05, 1); yield* this.turn(); yield .6 + this.rnd() * 1.4; } }
-    slip() { const A = this.A, g = this.main; this.slipAt = this.t + 5; A.stun = 1.5; A.m.play('slip', { big: 1 }); A.m.flash('panic', 1.7); this.s.nerves = clamp(this.s.nerves + .25, 0, 1.2); this.h.say('catSlip', { who: 'nabi' }); this.say('catSlip'); this.sfx('mew'); this.focus('mid', 1.8); g.later(2.1, () => { g.A.m.flash('oops', 2); g.say('catSlipBy'); }); }
-    say(k, o) { const L = this.SAY[k]; if (!L) return; let t = pick(L, this.rnd); if (L.length > 1 && t === this.lastLine) t = L[(L.indexOf(t) + 1) % L.length]; this.lastLine = t; this.A.m.talk = Math.min(2.4, .5 + t.length * .055); this.ui.speak(t, Object.assign({ who: this.who, sec: 2.2 + t.length * .07 }, o)); }
-    leak() { const s = this.s; return 1.7 * Math.max(0, s.shy - .5) + 1.3 * Math.max(0, s.nerves - .5); }
-    event(e) { // 부엌에서 일어난 일
-      const al = YH.ALBUM.find(a => a[0] === e.kind); if (al && (!al[3] || al[3](e)) && !this.album[e.kind]) { this.album[e.kind] = { day: this.h.day }; this.fresh = this.fresh || []; this.fresh.push(e.kind); this.ui.album(al); }
-      if (this.mode !== 'day') return; const K = this.K, sp = YH.SPOT; if (e.kind === 'boilOver') { K.burst(0, K.sx, 1.09, K.sz + .06, 16, { v: .5, up: .25, g: 1.6, size: .06, life: .8, col: [1, .95, .85] }); this.surprise(e.kind); } if (e.kind === 'iceFloor' && e.n > 1) { this.sfx('ice'); } if (e.kind === 'slid') { this.surprise('slid'); } if (e.kind === 'broke') { this.sfx('break'); }
-      if (e.kind === 'burnt') { this.surprise('burnt'); }
-      const c = this.cat; if (c && c.co) { if (e.kind === 'iceFloor' && e.x != null && Math.hypot(c.A.x - e.x, c.A.z - e.z) < 1.15 && !(c.A.P.tell && c.A.P.tell.ice > 0)) { c.A.P.tell.ice = 7; this.later(.4, () => { this.h.say('iceTail', { who: 'nabi' }); c.A.m.play('startle', { big: 1 }); c.say('iceTail'); this.sfx('mew'); this.later(2.4, () => { this.A.m.flash('oops', 2); this.say('iceTailBy'); }); }); } if (e.kind === 'catBat') this.later(1.6, () => { this.A.m.play('startle'); this.A.m.flash('sad', 2.6); this.say('catBatBy'); }); }
+    *catDay() {
+      const s = this.s;
+      yield 2 + this.rnd() * 2;
+      for (;;) {
+        s.keen = clamp(s.keen + (this.rnd() - 0.48) * 0.75, 0.05, 1);
+        yield* this.turn();
+        yield 0.6 + this.rnd() * 1.4;
+      }
     }
-    surprise(kind) { if (this.A.m.act && this.A.m.act.o.big) return; const R = REACT[kind]; this.pendingReact = null; this.A.m.play(R[0], { big: 1 }); this.A.m.flash(R[1], 1.8); this.say(kind); this.focus('room', 1.6); }
-    sfx(n, v) { if (this.sound) this.sound.play(n, v); }
-    focus(shot, sec) { const g = this.main || this; if (g.sel !== this.who) return; g.shot = shot; g.shotT = sec; }
+    slip() {
+      const A = this.A,
+        g = this.main;
+      this.slipAt = this.t + 5;
+      A.stun = 1.5;
+      A.m.play('slip', { big: 1 });
+      A.m.flash('panic', 1.7);
+      this.s.nerves = clamp(this.s.nerves + 0.25, 0, 1.2);
+      this.h.say('catSlip', { who: 'nabi' });
+      this.say('catSlip');
+      this.sfx('mew');
+      this.focus('mid', 1.8);
+      g.later(2.1, () => {
+        g.A.m.flash('oops', 2);
+        g.say('catSlipBy');
+      });
+    }
+    say(k, o) {
+      const L = this.SAY[k];
+      if (!L) return;
+      let t = pick(L, this.rnd);
+      if (L.length > 1 && t === this.lastLine) t = L[(L.indexOf(t) + 1) % L.length];
+      this.lastLine = t;
+      this.A.m.talk = Math.min(2.4, 0.5 + t.length * 0.055);
+      this.ui.speak(t, Object.assign({ who: this.who, sec: 2.2 + t.length * 0.07 }, o));
+    }
+    leak() {
+      const s = this.s;
+      return 1.7 * Math.max(0, s.shy - 0.5) + 1.3 * Math.max(0, s.nerves - 0.5);
+    }
+    event(e) {
+      // 부엌에서 일어난 일
+      const al = YH.ALBUM.find(a => a[0] === e.kind);
+      if (al && (!al[3] || al[3](e)) && !this.album[e.kind]) {
+        this.album[e.kind] = { day: this.h.day };
+        this.fresh = this.fresh || [];
+        this.fresh.push(e.kind);
+        this.ui.album(al);
+      }
+      if (this.mode !== 'day') return;
+      const K = this.K,
+        sp = YH.SPOT;
+      if (e.kind === 'boilOver') {
+        K.burst(0, K.sx, 1.09, K.sz + 0.06, 16, { v: 0.5, up: 0.25, g: 1.6, size: 0.06, life: 0.8, col: [1, 0.95, 0.85] });
+        this.surprise(e.kind);
+      }
+      if (e.kind === 'iceFloor' && e.n > 1) {
+        this.sfx('ice');
+      }
+      if (e.kind === 'slid') {
+        this.surprise('slid');
+      }
+      if (e.kind === 'broke') {
+        this.sfx('break');
+      }
+      if (e.kind === 'burnt') {
+        this.surprise('burnt');
+      }
+      const c = this.cat;
+      if (c && c.co) {
+        if (e.kind === 'iceFloor' && e.x != null && Math.hypot(c.A.x - e.x, c.A.z - e.z) < 1.15 && !(c.A.P.tell && c.A.P.tell.ice > 0)) {
+          c.A.P.tell.ice = 7;
+          this.later(0.4, () => {
+            this.h.say('iceTail', { who: 'nabi' });
+            c.A.m.play('startle', { big: 1 });
+            c.say('iceTail');
+            this.sfx('mew');
+            this.later(2.4, () => {
+              this.A.m.flash('oops', 2);
+              this.say('iceTailBy');
+            });
+          });
+        }
+        if (e.kind === 'catBat')
+          this.later(1.6, () => {
+            this.A.m.play('startle');
+            this.A.m.flash('sad', 2.6);
+            this.say('catBatBy');
+          });
+      }
+    }
+    surprise(kind) {
+      if (this.A.m.act && this.A.m.act.o.big) return;
+      const R = REACT[kind];
+      this.pendingReact = null;
+      this.A.m.play(R[0], { big: 1 });
+      this.A.m.flash(R[1], 1.8);
+      this.say(kind);
+      this.focus('room', 1.6);
+    }
+    sfx(n, v) {
+      if (this.sound) this.sound.play(n, v);
+    }
+    focus(shot, sec) {
+      const g = this.main || this;
+      if (g.sel !== this.who) return;
+      g.shot = shot;
+      g.shotT = sec;
+    }
 
     // ---- 하루 ----
-    startDay() { this.solo = this.h.day % YH.SOLO === 0; this.mode = 'day'; this.slot = 0; this.left = { show: 3, snack: 2 }; this.today = { day: this.h.day, useful: 0, bad: 0, acts: [], fb: 0, start: this.belief(), praise: 0, scold: 0 }; this.s.shy = 0; this.s.nerves *= .3; this.s.heat = .2; this.mind.recent = []; this.fresh = []; if (this.h.day >= YH.CAT_DAY && !this.cat) { this.addCat(); this.newCat = 1; } const c = this.cat; if (c) { c.today = this.catDayLog(); c.today.start = c.belief(); c.mind.recent = []; c.s.shy = 0; c.s.nerves *= .3; c.co = c.catDay(); c.wait = this.newCat ? 99 : 1; } this.co = this.day(); this.wait = 0; this.ui.day(this.h.day); }
-    *day() {
-      const A = this.A, m = A.m; A.free(); m.pose = 'clasp'; m.mood = 'happy'; if (this.h.day === 1) yield* this.arrive(); else if (this.newCat) yield* this.catArrive(); else if (this.solo) { this.focus('close', 5); this.say2('오늘은 저희끼리 해 볼게요. 보기만 하세요. 손대면 얼려요.'); m.play('proud'); yield 3.6; } else { this.say2(pick([['좋은 아침이에요. 이슬 대신 서리예요.'], ['오늘은 아무것도 안 얼릴 거예요. 아마도요.'], ['어제보다 나아질 예정이에요.']], this.rnd)[0]); yield 1.6; }
-      while (this.slot < YH.SLOTS) { yield* this.turn(); this.slot++; this.ui.clock(this.slot / YH.SLOTS); }
-      this.ui.intent(null, 'seorin'); this.intent = null; A.free(); m.pose = 'clasp'; yield A.go(YH.SPOT.owner); this.focus('close', 3); m.play('bow'); this.say2('오늘도 부엌은… 대체로 무사해요.'); yield 2.6; this.endDay();
+    startDay() {
+      this.solo = this.h.day % YH.SOLO === 0;
+      this.mode = 'day';
+      this.slot = 0;
+      this.left = { show: 3, snack: 2 };
+      this.today = { day: this.h.day, useful: 0, bad: 0, acts: [], fb: 0, start: this.belief(), praise: 0, scold: 0 };
+      this.s.shy = 0;
+      this.s.nerves *= 0.3;
+      this.s.heat = 0.2;
+      this.mind.recent = [];
+      this.fresh = [];
+      if (this.h.day >= YH.CAT_DAY && !this.cat) {
+        this.addCat();
+        this.newCat = 1;
+      }
+      const c = this.cat;
+      if (c) {
+        c.today = this.catDayLog();
+        c.today.start = c.belief();
+        c.mind.recent = [];
+        c.s.shy = 0;
+        c.s.nerves *= 0.3;
+        c.co = c.catDay();
+        c.wait = this.newCat ? 99 : 1;
+      }
+      this.co = this.day();
+      this.wait = 0;
+      this.ui.day(this.h.day);
     }
-    say2(t, o) { this.A.m.talk = Math.min(2.4, .5 + t.length * .055); this.ui.speak(t, Object.assign({ who: this.who, sec: 2.2 + t.length * .07 }, o)); }
-    *arrive() { const m = this.A.m; this.focus('close', 9); m.play('bow'); this.say2('오늘부터 하숙하게 된 서린이에요. 산에서 왔어요.'); yield 3.4; m.play('proud'); this.say2('살림이요? 식은 죽 먹기죠. 전 뭐든 식히거든요.'); yield 3.4; this.ui.tip('start'); m.pose = 'clasp'; yield .8; }
-    *catArrive() { const c = this.cat, m = c.A.m; this.newCat = 0; this.pick('nabi'); m.pose = 'nap'; m.mood = 'asleep'; this.shot = 'close'; this.shotT = 99; yield 1.2; this.say2('…부엌에 고양이가 있는데요.'); yield 2.6; m.pose = 'rest'; m.mood = 'smug'; m.play('stretch'); yield 1.6; m.look = this.camP.clone(); c.say2(YH.SAY_NABI.hello[0]); yield 3.2; this.say('catCame'); yield 2.4; c.say2(YH.SAY_NABI.hello2[0]); yield 3.2; this.pick('seorin'); this.ui.tip('cat'); c.wait = 1; }
+    *day() {
+      const A = this.A,
+        m = A.m;
+      A.free();
+      m.pose = 'clasp';
+      m.mood = 'happy';
+      if (this.h.day === 1) yield* this.arrive();
+      else if (this.newCat) yield* this.catArrive();
+      else if (this.solo) {
+        this.focus('close', 5);
+        this.say2('오늘은 저희끼리 해 볼게요. 보기만 하세요. 손대면 얼려요.');
+        m.play('proud');
+        yield 3.6;
+      } else {
+        this.say2(
+          pick(
+            [['좋은 아침이에요. 이슬 대신 서리예요.'], ['오늘은 아무것도 안 얼릴 거예요. 아마도요.'], ['어제보다 나아질 예정이에요.']],
+            this.rnd
+          )[0]
+        );
+        yield 1.6;
+      }
+      while (this.slot < YH.SLOTS) {
+        yield* this.turn();
+        this.slot++;
+        this.ui.clock(this.slot / YH.SLOTS);
+      }
+      this.ui.intent(null, 'seorin');
+      this.intent = null;
+      A.free();
+      m.pose = 'clasp';
+      yield A.go(YH.SPOT.owner);
+      this.focus('close', 3);
+      m.play('bow');
+      this.say2('오늘도 부엌은… 대체로 무사해요.');
+      yield 2.6;
+      this.endDay();
+    }
+    say2(t, o) {
+      this.A.m.talk = Math.min(2.4, 0.5 + t.length * 0.055);
+      this.ui.speak(t, Object.assign({ who: this.who, sec: 2.2 + t.length * 0.07 }, o));
+    }
+    *arrive() {
+      const m = this.A.m;
+      this.focus('close', 9);
+      m.play('bow');
+      this.say2('오늘부터 하숙하게 된 서린이에요. 산에서 왔어요.');
+      yield 3.4;
+      m.play('proud');
+      this.say2('살림이요? 식은 죽 먹기죠. 전 뭐든 식히거든요.');
+      yield 3.4;
+      this.ui.tip('start');
+      m.pose = 'clasp';
+      yield 0.8;
+    }
+    *catArrive() {
+      const c = this.cat,
+        m = c.A.m;
+      this.newCat = 0;
+      this.pick('nabi');
+      m.pose = 'nap';
+      m.mood = 'asleep';
+      this.shot = 'close';
+      this.shotT = 99;
+      yield 1.2;
+      this.say2('…부엌에 고양이가 있는데요.');
+      yield 2.6;
+      m.pose = 'rest';
+      m.mood = 'smug';
+      m.play('stretch');
+      yield 1.6;
+      m.look = this.camP.clone();
+      c.say2(YH.SAY_NABI.hello[0]);
+      yield 3.2;
+      this.say('catCame');
+      yield 2.4;
+      c.say2(YH.SAY_NABI.hello2[0]);
+      yield 3.2;
+      this.pick('seorin');
+      this.ui.tip('cat');
+      c.wait = 1;
+    }
     // 한 번의 차례: 고르기 → 망설임 → 하기 → 결과 → 반응 기다리기
     *turn() {
-      const A = this.A, m = A.m, s = this.s; A.free(); m.pose = s.nerves > .55 ? 'apron' : 'clasp'; m.mood = this.baseMood(); let ctx = YH.context(this.h, s), c = this.mind.choose(ctx, this.allow), tries = 0; if (this.demo) { c = { a: this.demo.a, p: 0, sure: 1, f: YH.feat(ctx, this.demo.a, 0), demo: 1 }; }
-      for (;;) { const sp = YH.SPOT[YH.ACTS[c.a].where]; this.intent = { a: c.a, p: c.p, sure: c.sure, ctx, ans: 0 }; this.ui.intent(this.intent, this.who); if (c.demo) { this.intent.demo = 1; break; } const unsure = c.sure < .45; if (unsure && this.rnd() < .5) { m.look = this.camP.clone(); if (this.rnd() < .3) this.say('unsure'); m.flash('curious', 1.4); } else m.look = V3(sp.x, 1.1, sp.z - .5); if (this.rnd() < .5) m.play(unsure ? 'tilt' : 'nod'); let T = (unsure ? 2.6 : 2.0) * (this.h.day === 1 ? 1.25 : 1); if (this.solo) T = .9; while (T > 0 && !this.intent.ans && !this.demo) { T -= this.dt; yield 0; } if (this.demo) { c = { a: this.demo.a, p: 0, sure: 1, f: YH.feat(ctx, this.demo.a, 0), demo: 1 }; continue; }
-        if (this.intent.ans < 0 && tries < 3) { tries++; m.play('shake'); this.say('hintNo'); yield .9; ctx = YH.context(this.h, s); const bad = c.a, bp = c.p; for (let k = 0; k < 6; k++) { c = this.mind.choose(ctx, this.allow); if (c.a !== bad || c.p !== bp) break; } continue; } if (this.intent.ans > 0) { m.play('nod'); this.say('hintYes'); yield .5; } break; }
-      const id = YH.ACTS[c.a].id; this.now = { id, a: c.a, p: c.p }; this.mind.begin(ctx, c); if (c.demo) { this.say('watch'); this.mind.show(ctx, c.a, 0); this.demo = null; }
-      const res = yield* this.perform(id, c.p); this.mind.end(); this.intent = null; this.ui.intent(null, this.who); if (res) { this.today.acts.push([c.a, c.p]); if (res.good > .5 && res.good > res.bad) this.today.useful++; if (res.bad > .5) this.today.bad++; yield* this.react(res); } s.heat = clamp(s.heat + (this.h.stove.on ? .10 : .02) - (id === 'cool' ? .7 : id === 'snack' ? .4 : 0), 0, 1); A.free(); m.look = this.camP.clone(); this.now = null; yield 1.1; const b = !this.main && this.h.table.bowls.find(x => !x.old); if (b && this.rnd() < .8) yield* this.eat(b);
+      const A = this.A,
+        m = A.m,
+        s = this.s;
+      A.free();
+      m.pose = s.nerves > 0.55 ? 'apron' : 'clasp';
+      m.mood = this.baseMood();
+      let ctx = YH.context(this.h, s),
+        c = this.mind.choose(ctx, this.allow),
+        tries = 0;
+      if (this.demo) {
+        c = { a: this.demo.a, p: 0, sure: 1, f: YH.feat(ctx, this.demo.a, 0), demo: 1 };
+      }
+      for (;;) {
+        const sp = YH.SPOT[YH.ACTS[c.a].where];
+        this.intent = { a: c.a, p: c.p, sure: c.sure, ctx, ans: 0 };
+        this.ui.intent(this.intent, this.who);
+        if (c.demo) {
+          this.intent.demo = 1;
+          break;
+        }
+        const unsure = c.sure < 0.45;
+        if (unsure && this.rnd() < 0.5) {
+          m.look = this.camP.clone();
+          if (this.rnd() < 0.3) this.say('unsure');
+          m.flash('curious', 1.4);
+        } else m.look = V3(sp.x, 1.1, sp.z - 0.5);
+        if (this.rnd() < 0.5) m.play(unsure ? 'tilt' : 'nod');
+        let T = (unsure ? 2.6 : 2.0) * (this.h.day === 1 ? 1.25 : 1);
+        if (this.solo) T = 0.9;
+        while (T > 0 && !this.intent.ans && !this.demo) {
+          T -= this.dt;
+          yield 0;
+        }
+        if (this.demo) {
+          c = { a: this.demo.a, p: 0, sure: 1, f: YH.feat(ctx, this.demo.a, 0), demo: 1 };
+          continue;
+        }
+        if (this.intent.ans < 0 && tries < 3) {
+          tries++;
+          m.play('shake');
+          this.say('hintNo');
+          yield 0.9;
+          ctx = YH.context(this.h, s);
+          const bad = c.a,
+            bp = c.p;
+          for (let k = 0; k < 6; k++) {
+            c = this.mind.choose(ctx, this.allow);
+            if (c.a !== bad || c.p !== bp) break;
+          }
+          continue;
+        }
+        if (this.intent.ans > 0) {
+          m.play('nod');
+          this.say('hintYes');
+          yield 0.5;
+        }
+        break;
+      }
+      const id = YH.ACTS[c.a].id;
+      this.now = { id, a: c.a, p: c.p };
+      this.mind.begin(ctx, c);
+      if (c.demo) {
+        this.say('watch');
+        this.mind.show(ctx, c.a, 0);
+        this.demo = null;
+      }
+      const res = yield* this.perform(id, c.p);
+      this.mind.end();
+      this.intent = null;
+      this.ui.intent(null, this.who);
+      if (res) {
+        this.today.acts.push([c.a, c.p]);
+        if (res.good > 0.5 && res.good > res.bad) this.today.useful++;
+        if (res.bad > 0.5) this.today.bad++;
+        yield* this.react(res);
+      }
+      s.heat = clamp(s.heat + (this.h.stove.on ? 0.1 : 0.02) - (id === 'cool' ? 0.7 : id === 'snack' ? 0.4 : 0), 0, 1);
+      A.free();
+      m.look = this.camP.clone();
+      this.now = null;
+      yield 1.1;
+      const b = !this.main && this.h.table.bowls.find(x => !x.old);
+      if (b && this.rnd() < 0.8) yield* this.eat(b);
     }
-    baseMood() { const s = this.s; if (this.main) return s.nerves > .55 ? 'angry' : s.keen > .62 ? 'happy' : s.keen < .30 ? 'pout' : 'smug'; return s.nerves > .55 ? 'sad' : s.shy > .55 ? 'shy' : s.heat > .75 ? 'sleepy' : s.trust > .5 ? 'happy' : 'calm'; }
-    *eat(b) { this.h.eat(); this.ui.eat(b); this.sfx(b.frozen ? 'ice' : 'cup'); this.A.m.look = this.camP.clone(); yield 1; }
-    *react(r) { const A = this.A, m = A.m, e = r.ev.filter(x => x.kind !== 'nothing').slice(-1)[0] || r.ev[0]; const extra = this.h.log.slice(-6).find(x => x.t === this.h.t && /broke|slid/.test(x.kind)), k = extra ? extra.kind : e && e.kind; if (!k) return; const R = REACT[k]; if (R) { A.free(); m.look = this.camP.clone(); if (A.z < 0) { A.face = A.x > .9 ? -.35 : A.x < -.9 ? .35 : 0; yield .28; } m.play(R[0]); m.flash(R[1], 2.2); if (r.bad > .5) { this.focus('mid', 2.6); this.sfx('oops'); } else if (r.good > .5) { this.focus('mid', 2.2); this.sfx('good'); } } this.say(k); yield 1.5; }
+    baseMood() {
+      const s = this.s;
+      if (this.main) return s.nerves > 0.55 ? 'angry' : s.keen > 0.62 ? 'happy' : s.keen < 0.3 ? 'pout' : 'smug';
+      return s.nerves > 0.55 ? 'sad' : s.shy > 0.55 ? 'shy' : s.heat > 0.75 ? 'sleepy' : s.trust > 0.5 ? 'happy' : 'calm';
+    }
+    *eat(b) {
+      this.h.eat();
+      this.ui.eat(b);
+      this.sfx(b.frozen ? 'ice' : 'cup');
+      this.A.m.look = this.camP.clone();
+      yield 1;
+    }
+    *react(r) {
+      const A = this.A,
+        m = A.m,
+        e = r.ev.filter(x => x.kind !== 'nothing').slice(-1)[0] || r.ev[0];
+      const extra = this.h.log.slice(-6).find(x => x.t === this.h.t && /broke|slid/.test(x.kind)),
+        k = extra ? extra.kind : e && e.kind;
+      if (!k) return;
+      const R = REACT[k];
+      if (R) {
+        A.free();
+        m.look = this.camP.clone();
+        if (A.z < 0) {
+          A.face = A.x > 0.9 ? -0.35 : A.x < -0.9 ? 0.35 : 0;
+          yield 0.28;
+        }
+        m.play(R[0]);
+        m.flash(R[1], 2.2);
+        if (r.bad > 0.5) {
+          this.focus('mid', 2.6);
+          this.sfx('oops');
+        } else if (r.good > 0.5) {
+          this.focus('mid', 2.2);
+          this.sfx('good');
+        }
+      }
+      this.say(k);
+      yield 1.5;
+    }
 
     // ---- 몸으로 하기 ----
     *perform(id, p) {
-      const A = this.A, m = A.m, K = this.K, h = this.h, T = YH.SPOT, L = () => this.main ? -9 : this.leak(), cold = (x, y, z, n) => { if (p + L() >= 1.5) { K.burst(1, x, y, z, n || 14, { v: .7, up: .5, size: .055, life: 1.2, spin: 2, col: [.82, .93, 1] }); this.sfx('ice'); } else if (p + L() >= .8) K.burst(1, x, y, z, 5, { v: .35, up: .3, size: .035, life: 1, spin: 2, col: [.85, .94, 1] }); }; const done = () => this.main ? h.paw(id, p) : h.finish(id, p, L()); m.look = null; let r;
-      const over = (sec, f) => { let t = 0; return () => { t += this.dt; f(Math.min(1, t / sec), t); return t >= sec; }; };
+      const A = this.A,
+        m = A.m,
+        K = this.K,
+        h = this.h,
+        T = YH.SPOT,
+        L = () => (this.main ? -9 : this.leak()),
+        cold = (x, y, z, n) => {
+          if (p + L() >= 1.5) {
+            K.burst(1, x, y, z, n || 14, { v: 0.7, up: 0.5, size: 0.055, life: 1.2, spin: 2, col: [0.82, 0.93, 1] });
+            this.sfx('ice');
+          } else if (p + L() >= 0.8) K.burst(1, x, y, z, 5, { v: 0.35, up: 0.3, size: 0.035, life: 1, spin: 2, col: [0.85, 0.94, 1] });
+        };
+      const done = () => (this.main ? h.paw(id, p) : h.finish(id, p, L()));
+      m.look = null;
+      let r;
+      const over = (sec, f) => {
+        let t = 0;
+        return () => {
+          t += this.dt;
+          f(Math.min(1, t / sec), t);
+          return t >= sec;
+        };
+      };
       switch (id) {
-        case 'cook': { yield A.go(T.stove); m.look = V3(K.sx, .95, K.sz); m.mood = 'focus'; if (h.pot.full < .3 || h.pot.burnt) { for (let i = 0; i < 3; i++) { A.hand('R', V3(K.sx + .10, 1.34, K.sz + .14), { curl: .7 }); A.hand('L', V3(K.sx - .16, 1.10, K.sz + .10), { curl: .4 }); yield .32; const c = [['#5fae5a'], ['#fdf8ea'], ['#e86a3a']][i][0]; K.burst(2, K.sx + .06, 1.28, K.sz + .04, 5, { v: .12, up: -.4, g: 3, size: .035, life: .45, col: c }); A.hand('R', V3(K.sx + .03, 1.22, K.sz + .10), { curl: .1 }); this.sfx('plop'); yield .3; } } A.hand('R', V3(K.sx + .16, .925, K.sz + .29), { curl: .8, f: [0, -.4, 1] }); yield .5; this.sfx('fire'); cold(K.sx, 1.05, K.sz); r = done(); yield .5; break; }
-        case 'stir': { yield A.go(T.stove); m.look = V3(K.sx, 1.0, K.sz); m.mood = 'focus'; const w = p === 2 ? 11 : p ? 7.5 : 5; yield over(2.4, (u, t) => { const a = t * w, x = K.sx + Math.cos(a) * .052, z = K.sz + Math.sin(a) * .045; this.lad = [x, K.pot.position.y + .055 + .05 * h.pot.full, z]; A.hand('R', V3(x + .01, this.lad[1] + .27, z + .06), { curl: .95, f: [.1, -.45, -.9], q: [-1, 0, 0] }); A.hand('L', V3(K.sx - .15, 1.06, K.sz + .06), { curl: .6 }); if (Math.random() < .06) this.sfx('stir'); }); cold(K.sx, 1.10, K.sz); r = done(); if (r.ev.some(e => e.kind === 'ladleStuck')) { yield over(1.3, (u, t) => { const k = Math.abs(Math.sin(t * 9)) * .03; K.pot.position.y = .945 + k; this.lad[1] = 1.06 + k; A.hand('R', V3(K.sx, 1.34 + k * 2, K.sz + .06), { curl: .95 }); A.hand('L', V3(K.sx - .02, 1.28 + k * 2, K.sz + .08), { curl: .95 }); m.flash('squeeze', .4); }); K.pot.position.y = .945; } else yield .3; this.lad = null; break; }
-        case 'off': { yield A.go(T.stove); m.look = V3(K.sx, .95, K.sz); A.hand('R', V3(K.sx + .16, .925, K.sz + .29), { curl: .8 }); yield .6; this.sfx('click'); cold(K.sx, 1.05, K.sz); r = done(); yield .3; break; }
-        case 'serve': { const ok = h.pot.full >= .15 && h.sink.clean > 0; if (ok) { yield A.go(T.stove); m.look = V3(K.sx, 1.0, K.sz); this.held = { frozen: h.pot.ice > 0 }; m.mood = 'focus'; yield over(1.1, (u) => { const y = 1.08 + Math.sin(u * Math.PI) * .10; this.lad = u < .85 ? [K.sx + .03 + u * .10, y, K.sz + .02 + u * .05] : null; A.hand('R', V3(K.sx + .04 + u * .1, y + .26, K.sz + .10), { curl: .9 }); A.hand('L', V3(K.sx - .18, 1.13, K.sz + .20), { curl: .4, q: [0, 1, 0], f: [.6, 0, -.7] }); this.held.p = [K.sx - .16, 1.13, K.sz + .16]; }); this.lad = null; A.free(); m.pose = 'carry'; this.held.p = null; this.sfx('plop'); yield .3; } yield A.go(T.table, { speed: p === 2 ? 1.3 : .8 }); m.look = V3(K.tx, .75, K.tz); if (ok) { const n = h.table.bowls.length, bx = K.tx - .30 + n * .20; yield over(.7, u => { const q = V3(mix(A.x, bx, u), mix(1.10, .80, u), mix(A.z + .28, K.tz, u)); this.held.p = [q.x, q.y - .02, q.z]; A.hand('L', V3(q.x + .07, q.y + .02, q.z - .03), { curl: .4 }); A.hand('R', V3(q.x - .07, q.y + .02, q.z - .03), { curl: .4 }); m.goal.cx += .25 * u; }); cold(bx, .82, K.tz); this.held = null; } r = done(); this.sfx('cup'); m.pose = 'clasp'; yield .4; break; }
-        case 'wash': { yield A.go(T.sink); m.look = V3(K.kx, .9, -1.35); m.mood = 'focus'; K.stream.visible = h.sink.ice < .35; this.sfx('water'); const w = p === 2 ? 13 : 8; yield over(2.8, (u, t) => { const a = t * w; A.hand('L', V3(K.kx + .10, .985 + .012 * Math.sin(a), -1.30), { curl: .5, f: [-.5, -.6, -.5] }); A.hand('R', V3(K.kx - .06 + Math.cos(a) * .05, 1.0 + Math.sin(a) * .035, -1.29), { curl: .5, f: [.5, -.6, -.5] }); if (Math.random() < .10) K.burst(0, K.kx + (Math.random() - .5) * .2, .99, -1.32, 1, { v: .12, up: .35, size: .028, life: .9, alpha: .7, col: [.94, .98, 1] }); }); cold(K.kx, 1.0, -1.34, 18); K.stream.visible = false; const b = h.count.broken; r = done(); if (h.count.broken > b) { K.toss(K.kx + .2, 1.0, -1.2, K.kx + .32, -.35); } yield .3; break; }
-        case 'mop': { yield A.go({ x: -1.12, z: -.62, yaw: Math.PI * 1.1 }); this.mopOn = true; m.pose = 'carry'; yield .2; yield A.go(T.floor); m.mood = 'focus'; const w = p === 2 ? 8 : 4.6; this.sfx('mop'); yield over(3.0, (u, t) => { const a = Math.sin(t * w), c = Math.cos(A.yaw), s = Math.sin(A.yaw), W = (x, z) => [A.x + c * x + s * z, A.z - s * x + c * z], b = W(a * .34, .52), t1 = W(a * .06 + .02, .20); this.mopP = { x: b[0], z: b[1], tx: t1[0], tz: t1[1] }; const H = k => V3(mix(b[0], t1[0], k), mix(.05, 1.18, k), mix(b[1], t1[1], k)); A.hand('R', H(.98), { curl: 1 }); A.hand('L', H(.74), { curl: 1 }); m.look = V3(b[0], .1, b[1]); m.goal.hry += a * .12; m.goal.cy += a * .10; if (Math.random() < .12) K.puff(2, b[0], .05, b[1], { vy: .3, size: .03, life: .4, col: [.85, .94, 1] }); }); cold(A.x + .1, .15, A.z + .4, 26); r = done(); this.mopP = null; yield .4; break; }
-        case 'water': { yield A.go(T.plant); m.look = V3(1.86, .95, -1.30); this.canOn = true; let a0 = 0; yield over(2.2, (u, t) => { a0 = smooth(.1, .35, u) * (1 - smooth(.85, 1, u)); const q = V3(1.66, 1.16 + a0 * .05, -1.12); this.canP = { x: q.x, y: q.y, z: q.z, tilt: a0 }; A.hand('R', V3(q.x - .06, q.y + .10, q.z + .04), { curl: .9 }); A.hand('L', V3(1.50, 1.02, -1.02), { curl: .3 }); if (a0 > .6 && Math.random() < .6) K.puff(0, 1.80, 1.12, -1.24, { vy: -.2, vx: .06, vz: -.05, g: 3.4, size: .018, life: .42, col: [.75, .88, 1] }); }); cold(1.86, 1.0, -1.28, 18); r = done(); this.canOn = false; yield .3; break; }
-        case 'tidy': { yield A.go(T.table); m.look = V3(K.tx, .75, K.tz); const n = h.table.bowls.length; if (n) { yield over(.7, u => { A.hand('L', V3(K.tx + .02, .84, K.tz - .02), { curl: .5 }); A.hand('R', V3(K.tx - .22, .84, K.tz - .02), { curl: .5 }); m.goal.cx += .25 * u; }); } cold(K.tx, .82, K.tz); const b = h.count.broken; r = done(); if (h.count.broken > b) { K.toss(.5, .85, 1.0, .3, .75); A.free(); yield .5; } else if (n) { A.free(); this.held = { frozen: false, empty: true }; m.pose = 'carry'; yield A.go(T.sink); this.held = null; m.pose = 'clasp'; this.sfx('cup'); yield .3; } else yield .5; break; }
-        case 'cool': { yield A.go(T.fridge); this.doorOn = 1; this.sfx('door'); m.mood = 'smile'; m.look = V3(-1.8, .9, -1.2); m.pose = 'cheeks'; yield over(2.8, () => { if (Math.random() < .35) K.puff(Math.random() < .3 ? 1 : 0, -1.8 + (Math.random() - .5) * .4, .5 + Math.random() * .6, -1.0, { vz: .35, vy: -.05, size: .06, grow: .06, life: 1.2, alpha: .45, spin: 1, col: [.88, .95, 1] }); }); this.doorOn = 0; r = done(); m.pose = 'clasp'; yield .3; break; }
-        case 'snack': { yield A.go(T.fridge); this.doorOn = 1; this.sfx('door'); m.look = V3(-1.8, .8, -1.2); A.hand('R', V3(-1.72, 1.0, -.95), { curl: .7 }); yield .8; this.doorOn = 0; if (h.pops > 0) { this.popOn = true; A.free(); A.face = -.35; m.look = this.camP.clone(); m.flash('oops', 1); yield over(.8, () => { const hd = A.head(); A.hand('R', V3(hd.x - .16, hd.y - .22, hd.z + .16), { curl: .85, f: [.2, .95, 0] }); }); yield over(1.7, (u, t) => { const hd = A.head(), c = Math.cos(A.yaw), s = Math.sin(A.yaw), near = .5 + .5 * Math.sin(t * 6), fx = s * (.13 + near * .03), fz = c * (.13 + near * .03); A.hand('R', V3(hd.x + fx - c * .02, hd.y - .115 - (1 - near) * .02, hd.z + fz + s * .02), { curl: .85, f: [.15, .98, -.1] }); m.flash('squeeze', 0); m.flash('smile', .3); }); } r = done(); this.popOn = false; yield .2; break; }
-        case 'snowman': { yield A.go(T.counter); m.look = V3(.10, 1.0, -1.38); m.mood = 'laugh'; yield over(3.0, (u, t) => { const a = t * 7; A.hand('L', V3(.21, 1.02 + .04 * Math.sin(a), -1.27), { curl: .3, f: [-.5, -.2, -.8] }); A.hand('R', V3(.0, 1.02 - .04 * Math.sin(a), -1.27), { curl: .3, f: [.5, -.2, -.8] }); if (Math.random() < .2) K.puff(1, .1 + (Math.random() - .5) * .25, 1.1, -1.35, { vy: .15, size: .035, spin: 2, life: .9, col: [.9, .96, 1] }); }); cold(.1, 1.05, -1.36, 16); r = done(); yield .3; break; }
-        case 'dust': { yield A.go(T.shelf); m.look = V3(-.1, 1.95, -1.6); m.mood = 'focus'; const w = p === 2 ? 15 : 8; yield over(2.4, (u, t) => { const x = A.x - .1 + Math.sin(t * w) * .16; A.hand('R', V3(x, 1.88, -1.30), { curl: .5, f: [0, .9, -.4] }); m.goal.hy += .012 * Math.sin(t * w); if (Math.random() < .3) K.puff(0, x, 1.90, -1.45, { vy: -.10, vx: (Math.random() - .5) * .2, vz: .2, g: .1, size: .05, grow: .05, life: 1.1, alpha: .35, col: [.86, .82, .78] }); }); const b = h.count.broken; r = done(); if (h.count.broken > b) K.toss(-.1, 1.95, -1.5, .1, -.55); yield .3; break; }
-        case 'knock': { yield A.go(T.shelf); m.mood = 'curious'; m.look = V3(-.2, 1.95, -1.6); yield over(2.0, (u, t) => { const k = Math.min(1, u * 1.1), tap = Math.max(0, Math.sin(t * 9)) * .05; A.hand('L', V3(A.x - .26 + k * .05 - tap, 1.90, -1.36), { curl: .7, f: [-.6, .6, -.4] }); if (u > .5 && u < .8) m.look = this.camP.clone(); else m.look = V3(-.2, 1.95, -1.6); }); const b = h.count.broken; r = done(); if (h.count.broken > b) { K.toss(-.3, 1.98, -1.5, -.25, -.5); this.sfx('break'); } yield .5; break; }
-        case 'sun': { yield A.go(T.sun); m.pose = 'nap'; m.mood = 'asleep'; m.look = null; r = done(); yield 5; m.mood = 'sleepy'; m.pose = 'rest'; m.play('stretch'); yield 1.6; break; }
-        case 'bat': { yield A.go(T.counter); m.mood = 'curious'; const sm = h.snowman > .15, q = sm ? [.10, 1.06, -1.34] : [-.16, 1.72, -1.44]; m.look = V3(...q); yield over(2.0, (u, t) => { const a = Math.sin(t * 8); A.hand('R', V3(q[0] - .06 + Math.max(0, a) * .10, q[1] + .03, q[2] + .10), { curl: .75, f: [.2, .3, -.9] }); A.hand('L', V3(q[0] + .10 - Math.max(0, -a) * .10, q[1] + .02, q[2] + .11), { curl: .75, f: [-.2, .3, -.9] }); }); r = done(); if (sm) K.burst(1, .1, 1.05, -1.34, 14, { v: .8, up: .6, size: .05, life: 1, spin: 3, col: [.92, .97, 1] }); yield .3; break; }
-        case 'owner': { yield A.go(this.main ? T.beside : T.owner); m.look = this.camP.clone(); m.pose = this.rnd() < .5 ? 'behind' : 'clasp'; this.focus('close', 4); r = done(); m.flash(this.s.trust > .4 ? 'happy' : 'smug', 2.5); yield 2.4; break; }
+        case 'cook': {
+          yield A.go(T.stove);
+          m.look = V3(K.sx, 0.95, K.sz);
+          m.mood = 'focus';
+          if (h.pot.full < 0.3 || h.pot.burnt) {
+            for (let i = 0; i < 3; i++) {
+              A.hand('R', V3(K.sx + 0.1, 1.34, K.sz + 0.14), { curl: 0.7 });
+              A.hand('L', V3(K.sx - 0.16, 1.1, K.sz + 0.1), { curl: 0.4 });
+              yield 0.32;
+              const c = [['#5fae5a'], ['#fdf8ea'], ['#e86a3a']][i][0];
+              K.burst(2, K.sx + 0.06, 1.28, K.sz + 0.04, 5, { v: 0.12, up: -0.4, g: 3, size: 0.035, life: 0.45, col: c });
+              A.hand('R', V3(K.sx + 0.03, 1.22, K.sz + 0.1), { curl: 0.1 });
+              this.sfx('plop');
+              yield 0.3;
+            }
+          }
+          A.hand('R', V3(K.sx + 0.16, 0.925, K.sz + 0.29), { curl: 0.8, f: [0, -0.4, 1] });
+          yield 0.5;
+          this.sfx('fire');
+          cold(K.sx, 1.05, K.sz);
+          r = done();
+          yield 0.5;
+          break;
+        }
+        case 'stir': {
+          yield A.go(T.stove);
+          m.look = V3(K.sx, 1.0, K.sz);
+          m.mood = 'focus';
+          const w = p === 2 ? 11 : p ? 7.5 : 5;
+          yield over(2.4, (u, t) => {
+            const a = t * w,
+              x = K.sx + Math.cos(a) * 0.052,
+              z = K.sz + Math.sin(a) * 0.045;
+            this.lad = [x, K.pot.position.y + 0.055 + 0.05 * h.pot.full, z];
+            A.hand('R', V3(x + 0.01, this.lad[1] + 0.27, z + 0.06), { curl: 0.95, f: [0.1, -0.45, -0.9], q: [-1, 0, 0] });
+            A.hand('L', V3(K.sx - 0.15, 1.06, K.sz + 0.06), { curl: 0.6 });
+            if (Math.random() < 0.06) this.sfx('stir');
+          });
+          cold(K.sx, 1.1, K.sz);
+          r = done();
+          if (r.ev.some(e => e.kind === 'ladleStuck')) {
+            yield over(1.3, (u, t) => {
+              const k = Math.abs(Math.sin(t * 9)) * 0.03;
+              K.pot.position.y = 0.945 + k;
+              this.lad[1] = 1.06 + k;
+              A.hand('R', V3(K.sx, 1.34 + k * 2, K.sz + 0.06), { curl: 0.95 });
+              A.hand('L', V3(K.sx - 0.02, 1.28 + k * 2, K.sz + 0.08), { curl: 0.95 });
+              m.flash('squeeze', 0.4);
+            });
+            K.pot.position.y = 0.945;
+          } else yield 0.3;
+          this.lad = null;
+          break;
+        }
+        case 'off': {
+          yield A.go(T.stove);
+          m.look = V3(K.sx, 0.95, K.sz);
+          A.hand('R', V3(K.sx + 0.16, 0.925, K.sz + 0.29), { curl: 0.8 });
+          yield 0.6;
+          this.sfx('click');
+          cold(K.sx, 1.05, K.sz);
+          r = done();
+          yield 0.3;
+          break;
+        }
+        case 'serve': {
+          const ok = h.pot.full >= 0.15 && h.sink.clean > 0;
+          if (ok) {
+            yield A.go(T.stove);
+            m.look = V3(K.sx, 1.0, K.sz);
+            this.held = { frozen: h.pot.ice > 0 };
+            m.mood = 'focus';
+            yield over(1.1, u => {
+              const y = 1.08 + Math.sin(u * Math.PI) * 0.1;
+              this.lad = u < 0.85 ? [K.sx + 0.03 + u * 0.1, y, K.sz + 0.02 + u * 0.05] : null;
+              A.hand('R', V3(K.sx + 0.04 + u * 0.1, y + 0.26, K.sz + 0.1), { curl: 0.9 });
+              A.hand('L', V3(K.sx - 0.18, 1.13, K.sz + 0.2), { curl: 0.4, q: [0, 1, 0], f: [0.6, 0, -0.7] });
+              this.held.p = [K.sx - 0.16, 1.13, K.sz + 0.16];
+            });
+            this.lad = null;
+            A.free();
+            m.pose = 'carry';
+            this.held.p = null;
+            this.sfx('plop');
+            yield 0.3;
+          }
+          yield A.go(T.table, { speed: p === 2 ? 1.3 : 0.8 });
+          m.look = V3(K.tx, 0.75, K.tz);
+          if (ok) {
+            const n = h.table.bowls.length,
+              bx = K.tx - 0.3 + n * 0.2;
+            yield over(0.7, u => {
+              const q = V3(mix(A.x, bx, u), mix(1.1, 0.8, u), mix(A.z + 0.28, K.tz, u));
+              this.held.p = [q.x, q.y - 0.02, q.z];
+              A.hand('L', V3(q.x + 0.07, q.y + 0.02, q.z - 0.03), { curl: 0.4 });
+              A.hand('R', V3(q.x - 0.07, q.y + 0.02, q.z - 0.03), { curl: 0.4 });
+              m.goal.cx += 0.25 * u;
+            });
+            cold(bx, 0.82, K.tz);
+            this.held = null;
+          }
+          r = done();
+          this.sfx('cup');
+          m.pose = 'clasp';
+          yield 0.4;
+          break;
+        }
+        case 'wash': {
+          yield A.go(T.sink);
+          m.look = V3(K.kx, 0.9, -1.35);
+          m.mood = 'focus';
+          K.stream.visible = h.sink.ice < 0.35;
+          this.sfx('water');
+          const w = p === 2 ? 13 : 8;
+          yield over(2.8, (u, t) => {
+            const a = t * w;
+            A.hand('L', V3(K.kx + 0.1, 0.985 + 0.012 * Math.sin(a), -1.3), { curl: 0.5, f: [-0.5, -0.6, -0.5] });
+            A.hand('R', V3(K.kx - 0.06 + Math.cos(a) * 0.05, 1.0 + Math.sin(a) * 0.035, -1.29), { curl: 0.5, f: [0.5, -0.6, -0.5] });
+            if (Math.random() < 0.1)
+              K.burst(0, K.kx + (Math.random() - 0.5) * 0.2, 0.99, -1.32, 1, {
+                v: 0.12,
+                up: 0.35,
+                size: 0.028,
+                life: 0.9,
+                alpha: 0.7,
+                col: [0.94, 0.98, 1]
+              });
+          });
+          cold(K.kx, 1.0, -1.34, 18);
+          K.stream.visible = false;
+          const b = h.count.broken;
+          r = done();
+          if (h.count.broken > b) {
+            K.toss(K.kx + 0.2, 1.0, -1.2, K.kx + 0.32, -0.35);
+          }
+          yield 0.3;
+          break;
+        }
+        case 'mop': {
+          yield A.go({ x: -1.12, z: -0.62, yaw: Math.PI * 1.1 });
+          this.mopOn = true;
+          m.pose = 'carry';
+          yield 0.2;
+          yield A.go(T.floor);
+          m.mood = 'focus';
+          const w = p === 2 ? 8 : 4.6;
+          this.sfx('mop');
+          yield over(3.0, (u, t) => {
+            const a = Math.sin(t * w),
+              c = Math.cos(A.yaw),
+              s = Math.sin(A.yaw),
+              W = (x, z) => [A.x + c * x + s * z, A.z - s * x + c * z],
+              b = W(a * 0.34, 0.52),
+              t1 = W(a * 0.06 + 0.02, 0.2);
+            this.mopP = { x: b[0], z: b[1], tx: t1[0], tz: t1[1] };
+            const H = k => V3(mix(b[0], t1[0], k), mix(0.05, 1.18, k), mix(b[1], t1[1], k));
+            A.hand('R', H(0.98), { curl: 1 });
+            A.hand('L', H(0.74), { curl: 1 });
+            m.look = V3(b[0], 0.1, b[1]);
+            m.goal.hry += a * 0.12;
+            m.goal.cy += a * 0.1;
+            if (Math.random() < 0.12) K.puff(2, b[0], 0.05, b[1], { vy: 0.3, size: 0.03, life: 0.4, col: [0.85, 0.94, 1] });
+          });
+          cold(A.x + 0.1, 0.15, A.z + 0.4, 26);
+          r = done();
+          this.mopP = null;
+          yield 0.4;
+          break;
+        }
+        case 'water': {
+          yield A.go(T.plant);
+          m.look = V3(1.86, 0.95, -1.3);
+          this.canOn = true;
+          let a0 = 0;
+          yield over(2.2, (u, t) => {
+            a0 = smooth(0.1, 0.35, u) * (1 - smooth(0.85, 1, u));
+            const q = V3(1.66, 1.16 + a0 * 0.05, -1.12);
+            this.canP = { x: q.x, y: q.y, z: q.z, tilt: a0 };
+            A.hand('R', V3(q.x - 0.06, q.y + 0.1, q.z + 0.04), { curl: 0.9 });
+            A.hand('L', V3(1.5, 1.02, -1.02), { curl: 0.3 });
+            if (a0 > 0.6 && Math.random() < 0.6)
+              K.puff(0, 1.8, 1.12, -1.24, { vy: -0.2, vx: 0.06, vz: -0.05, g: 3.4, size: 0.018, life: 0.42, col: [0.75, 0.88, 1] });
+          });
+          cold(1.86, 1.0, -1.28, 18);
+          r = done();
+          this.canOn = false;
+          yield 0.3;
+          break;
+        }
+        case 'tidy': {
+          yield A.go(T.table);
+          m.look = V3(K.tx, 0.75, K.tz);
+          const n = h.table.bowls.length;
+          if (n) {
+            yield over(0.7, u => {
+              A.hand('L', V3(K.tx + 0.02, 0.84, K.tz - 0.02), { curl: 0.5 });
+              A.hand('R', V3(K.tx - 0.22, 0.84, K.tz - 0.02), { curl: 0.5 });
+              m.goal.cx += 0.25 * u;
+            });
+          }
+          cold(K.tx, 0.82, K.tz);
+          const b = h.count.broken;
+          r = done();
+          if (h.count.broken > b) {
+            K.toss(0.5, 0.85, 1.0, 0.3, 0.75);
+            A.free();
+            yield 0.5;
+          } else if (n) {
+            A.free();
+            this.held = { frozen: false, empty: true };
+            m.pose = 'carry';
+            yield A.go(T.sink);
+            this.held = null;
+            m.pose = 'clasp';
+            this.sfx('cup');
+            yield 0.3;
+          } else yield 0.5;
+          break;
+        }
+        case 'cool': {
+          yield A.go(T.fridge);
+          this.doorOn = 1;
+          this.sfx('door');
+          m.mood = 'smile';
+          m.look = V3(-1.8, 0.9, -1.2);
+          m.pose = 'cheeks';
+          yield over(2.8, () => {
+            if (Math.random() < 0.35)
+              K.puff(Math.random() < 0.3 ? 1 : 0, -1.8 + (Math.random() - 0.5) * 0.4, 0.5 + Math.random() * 0.6, -1.0, {
+                vz: 0.35,
+                vy: -0.05,
+                size: 0.06,
+                grow: 0.06,
+                life: 1.2,
+                alpha: 0.45,
+                spin: 1,
+                col: [0.88, 0.95, 1]
+              });
+          });
+          this.doorOn = 0;
+          r = done();
+          m.pose = 'clasp';
+          yield 0.3;
+          break;
+        }
+        case 'snack': {
+          yield A.go(T.fridge);
+          this.doorOn = 1;
+          this.sfx('door');
+          m.look = V3(-1.8, 0.8, -1.2);
+          A.hand('R', V3(-1.72, 1.0, -0.95), { curl: 0.7 });
+          yield 0.8;
+          this.doorOn = 0;
+          if (h.pops > 0) {
+            this.popOn = true;
+            A.free();
+            A.face = -0.35;
+            m.look = this.camP.clone();
+            m.flash('oops', 1);
+            yield over(0.8, () => {
+              const hd = A.head();
+              A.hand('R', V3(hd.x - 0.16, hd.y - 0.22, hd.z + 0.16), { curl: 0.85, f: [0.2, 0.95, 0] });
+            });
+            yield over(1.7, (u, t) => {
+              const hd = A.head(),
+                c = Math.cos(A.yaw),
+                s = Math.sin(A.yaw),
+                near = 0.5 + 0.5 * Math.sin(t * 6),
+                fx = s * (0.13 + near * 0.03),
+                fz = c * (0.13 + near * 0.03);
+              A.hand('R', V3(hd.x + fx - c * 0.02, hd.y - 0.115 - (1 - near) * 0.02, hd.z + fz + s * 0.02), { curl: 0.85, f: [0.15, 0.98, -0.1] });
+              m.flash('squeeze', 0);
+              m.flash('smile', 0.3);
+            });
+          }
+          r = done();
+          this.popOn = false;
+          yield 0.2;
+          break;
+        }
+        case 'snowman': {
+          yield A.go(T.counter);
+          m.look = V3(0.1, 1.0, -1.38);
+          m.mood = 'laugh';
+          yield over(3.0, (u, t) => {
+            const a = t * 7;
+            A.hand('L', V3(0.21, 1.02 + 0.04 * Math.sin(a), -1.27), { curl: 0.3, f: [-0.5, -0.2, -0.8] });
+            A.hand('R', V3(0.0, 1.02 - 0.04 * Math.sin(a), -1.27), { curl: 0.3, f: [0.5, -0.2, -0.8] });
+            if (Math.random() < 0.2)
+              K.puff(1, 0.1 + (Math.random() - 0.5) * 0.25, 1.1, -1.35, { vy: 0.15, size: 0.035, spin: 2, life: 0.9, col: [0.9, 0.96, 1] });
+          });
+          cold(0.1, 1.05, -1.36, 16);
+          r = done();
+          yield 0.3;
+          break;
+        }
+        case 'dust': {
+          yield A.go(T.shelf);
+          m.look = V3(-0.1, 1.95, -1.6);
+          m.mood = 'focus';
+          const w = p === 2 ? 15 : 8;
+          yield over(2.4, (u, t) => {
+            const x = A.x - 0.1 + Math.sin(t * w) * 0.16;
+            A.hand('R', V3(x, 1.88, -1.3), { curl: 0.5, f: [0, 0.9, -0.4] });
+            m.goal.hy += 0.012 * Math.sin(t * w);
+            if (Math.random() < 0.3)
+              K.puff(0, x, 1.9, -1.45, {
+                vy: -0.1,
+                vx: (Math.random() - 0.5) * 0.2,
+                vz: 0.2,
+                g: 0.1,
+                size: 0.05,
+                grow: 0.05,
+                life: 1.1,
+                alpha: 0.35,
+                col: [0.86, 0.82, 0.78]
+              });
+          });
+          const b = h.count.broken;
+          r = done();
+          if (h.count.broken > b) K.toss(-0.1, 1.95, -1.5, 0.1, -0.55);
+          yield 0.3;
+          break;
+        }
+        case 'knock': {
+          yield A.go(T.shelf);
+          m.mood = 'curious';
+          m.look = V3(-0.2, 1.95, -1.6);
+          yield over(2.0, (u, t) => {
+            const k = Math.min(1, u * 1.1),
+              tap = Math.max(0, Math.sin(t * 9)) * 0.05;
+            A.hand('L', V3(A.x - 0.26 + k * 0.05 - tap, 1.9, -1.36), { curl: 0.7, f: [-0.6, 0.6, -0.4] });
+            if (u > 0.5 && u < 0.8) m.look = this.camP.clone();
+            else m.look = V3(-0.2, 1.95, -1.6);
+          });
+          const b = h.count.broken;
+          r = done();
+          if (h.count.broken > b) {
+            K.toss(-0.3, 1.98, -1.5, -0.25, -0.5);
+            this.sfx('break');
+          }
+          yield 0.5;
+          break;
+        }
+        case 'sun': {
+          yield A.go(T.sun);
+          m.pose = 'nap';
+          m.mood = 'asleep';
+          m.look = null;
+          r = done();
+          yield 5;
+          m.mood = 'sleepy';
+          m.pose = 'rest';
+          m.play('stretch');
+          yield 1.6;
+          break;
+        }
+        case 'bat': {
+          yield A.go(T.counter);
+          m.mood = 'curious';
+          const sm = h.snowman > 0.15,
+            q = sm ? [0.1, 1.06, -1.34] : [-0.16, 1.72, -1.44];
+          m.look = V3(...q);
+          yield over(2.0, (u, t) => {
+            const a = Math.sin(t * 8);
+            A.hand('R', V3(q[0] - 0.06 + Math.max(0, a) * 0.1, q[1] + 0.03, q[2] + 0.1), { curl: 0.75, f: [0.2, 0.3, -0.9] });
+            A.hand('L', V3(q[0] + 0.1 - Math.max(0, -a) * 0.1, q[1] + 0.02, q[2] + 0.11), { curl: 0.75, f: [-0.2, 0.3, -0.9] });
+          });
+          r = done();
+          if (sm) K.burst(1, 0.1, 1.05, -1.34, 14, { v: 0.8, up: 0.6, size: 0.05, life: 1, spin: 3, col: [0.92, 0.97, 1] });
+          yield 0.3;
+          break;
+        }
+        case 'owner': {
+          yield A.go(this.main ? T.beside : T.owner);
+          m.look = this.camP.clone();
+          m.pose = this.rnd() < 0.5 ? 'behind' : 'clasp';
+          this.focus('close', 4);
+          r = done();
+          m.flash(this.s.trust > 0.4 ? 'happy' : 'smug', 2.5);
+          yield 2.4;
+          break;
+        }
       }
-      if (id === 'mop') { yield A.go({ x: -1.12, z: -.62, yaw: Math.PI * 1.1 }); this.mopOn = false; A.free(); m.pose = 'clasp'; } A.free(); m.pose = 'clasp'; m.mood = this.baseMood(); return r;
+      if (id === 'mop') {
+        yield A.go({ x: -1.12, z: -0.62, yaw: Math.PI * 1.1 });
+        this.mopOn = false;
+        A.free();
+        m.pose = 'clasp';
+      }
+      A.free();
+      m.pose = 'clasp';
+      m.mood = this.baseMood();
+      return r;
     }
 
     // ---- 주인의 반응 ----
     teach(kind) {
-      if (this.mode !== 'day') return false; if ((this.main || this).solo) { this.ui.toast('오늘은 가르치지 않고 지켜보는 날이에요'); return false; } const m = this.A.m, s = this.s, day = this.today, cat = !!this.main, g = this.main || this, ear = cat ? .35 + .95 * s.keen : 1;
-      if (kind === 'show') return false; if (kind === 'snack' && this.left.snack <= 0) { this.ui.toast('홍시 셔벗이 다 떨어졌어요'); return false; }
-      const y = kind === 'scold' ? -1 : 1, w = kind === 'snack' ? 2 : 1; this.lastTeach = this.t; let hit = null;
-      if (this.intent && !this.intent.ans && !this.now && kind !== 'pat' && kind !== 'snack') { this.intent.ans = y; this.mind.hint(this.intent.ctx, this.intent.a, this.intent.p, y, ear); if (y > 0) this.mind.praise++; else this.mind.scold++; hit = [{ a: this.intent.a, p: this.intent.p, w: 1 }]; day[y > 0 ? 'praise' : 'scold']++; day.fb++; this.ui.credit(hit, y, true, this); this.sfx(y > 0 ? 'praise' : 'scold'); return true; }
-      if (!this.mind.recent.length) { if (y > 0) this.say('praiseWhat'); } else { hit = this.mind.feedback(y, { w: w * ear }); this.ui.credit(hit, y, false, this); }
-      day.fb++; day[y > 0 ? 'praise' : 'scold']++; const calm = !this.now;
-      if (y > 0) { s.nerves = Math.max(0, s.nerves - .25); s.trust = clamp(s.trust + .03, 0, 1); s.shy = clamp(s.shy + (kind === 'pat' ? .48 : kind === 'snack' ? .25 : .34) * (1 - s.habit * .7), 0, 1.2); if (cat) s.keen = clamp(s.keen + (kind === 'snack' ? .5 : kind === 'pat' ? .22 : -.06), .05, 1); s.habit = clamp(s.habit + .035, 0, 1); const hd = this.A.head(); this.K.burst(3, hd.x, hd.y + .22, hd.z + .1, kind === 'pat' ? 7 : 4, { v: .3, up: .55, size: .05, life: 1.2, col: '#ff8fa6' }); this.sfx('praise');
-        if (kind === 'snack') { this.left.snack--; s.heat = Math.max(0, s.heat - .3); this.ui.left(this.left); if (calm) m.play('cheer'); this.say('snack'); } else if (kind === 'pat') { if (calm) m.play('pat'); else m.flash('shy', 2); this.say('pat'); this.focus('close', 2.4); } else { if (calm) m.play(pick(['proud', 'shy', 'nod'], this.rnd)); else m.flash('shy', 1.6); this.say('praise'); } if (s.shy > .92) { this.burstShy(); } }
-      else { if (cat) s.keen = clamp(s.keen - .18, .05, 1); s.nerves = clamp(s.nerves + .32, 0, 1.2); s.trust = clamp(s.trust - .02, 0, 1); s.shy *= .5; if (calm) m.play('scold'); else m.flash('teary', 1.8); this.say(s.nerves > .8 ? 'scared' : 'scold'); this.sfx('scold'); }
+      if (this.mode !== 'day') return false;
+      if ((this.main || this).solo) {
+        this.ui.toast('오늘은 가르치지 않고 지켜보는 날이에요');
+        return false;
+      }
+      const m = this.A.m,
+        s = this.s,
+        day = this.today,
+        cat = !!this.main,
+        g = this.main || this,
+        ear = cat ? 0.35 + 0.95 * s.keen : 1;
+      if (kind === 'show') return false;
+      if (kind === 'snack' && this.left.snack <= 0) {
+        this.ui.toast('홍시 셔벗이 다 떨어졌어요');
+        return false;
+      }
+      const y = kind === 'scold' ? -1 : 1,
+        w = kind === 'snack' ? 2 : 1;
+      this.lastTeach = this.t;
+      let hit = null;
+      if (this.intent && !this.intent.ans && !this.now && kind !== 'pat' && kind !== 'snack') {
+        this.intent.ans = y;
+        this.mind.hint(this.intent.ctx, this.intent.a, this.intent.p, y, ear);
+        if (y > 0) this.mind.praise++;
+        else this.mind.scold++;
+        hit = [{ a: this.intent.a, p: this.intent.p, w: 1 }];
+        day[y > 0 ? 'praise' : 'scold']++;
+        day.fb++;
+        this.ui.credit(hit, y, true, this);
+        this.sfx(y > 0 ? 'praise' : 'scold');
+        return true;
+      }
+      if (!this.mind.recent.length) {
+        if (y > 0) this.say('praiseWhat');
+      } else {
+        hit = this.mind.feedback(y, { w: w * ear });
+        this.ui.credit(hit, y, false, this);
+      }
+      day.fb++;
+      day[y > 0 ? 'praise' : 'scold']++;
+      const calm = !this.now;
+      if (y > 0) {
+        s.nerves = Math.max(0, s.nerves - 0.25);
+        s.trust = clamp(s.trust + 0.03, 0, 1);
+        s.shy = clamp(s.shy + (kind === 'pat' ? 0.48 : kind === 'snack' ? 0.25 : 0.34) * (1 - s.habit * 0.7), 0, 1.2);
+        if (cat) s.keen = clamp(s.keen + (kind === 'snack' ? 0.5 : kind === 'pat' ? 0.22 : -0.06), 0.05, 1);
+        s.habit = clamp(s.habit + 0.035, 0, 1);
+        const hd = this.A.head();
+        this.K.burst(3, hd.x, hd.y + 0.22, hd.z + 0.1, kind === 'pat' ? 7 : 4, { v: 0.3, up: 0.55, size: 0.05, life: 1.2, col: '#ff8fa6' });
+        this.sfx('praise');
+        if (kind === 'snack') {
+          this.left.snack--;
+          s.heat = Math.max(0, s.heat - 0.3);
+          this.ui.left(this.left);
+          if (calm) m.play('cheer');
+          this.say('snack');
+        } else if (kind === 'pat') {
+          if (calm) m.play('pat');
+          else m.flash('shy', 2);
+          this.say('pat');
+          this.focus('close', 2.4);
+        } else {
+          if (calm) m.play(pick(['proud', 'shy', 'nod'], this.rnd));
+          else m.flash('shy', 1.6);
+          this.say('praise');
+        }
+        if (s.shy > 0.92) {
+          this.burstShy();
+        }
+      } else {
+        if (cat) s.keen = clamp(s.keen - 0.18, 0.05, 1);
+        s.nerves = clamp(s.nerves + 0.32, 0, 1.2);
+        s.trust = clamp(s.trust - 0.02, 0, 1);
+        s.shy *= 0.5;
+        if (calm) m.play('scold');
+        else m.flash('teary', 1.8);
+        this.say(s.nerves > 0.8 ? 'scared' : 'scold');
+        this.sfx('scold');
+      }
       return true;
     }
-    burstShy() { const A = this.A, h = A.head(); this.s.shy = .35; this.h.wet(A.x, A.z, .5); this.h.wet(A.x + .3, A.z + .2, .4); this.h.wet(A.x - .3, A.z + .2, .4); this.h.freeze(A.x, A.z, 2.6, 'shy'); if (/stove/.test(this.now && YH.ACT[this.now.id].where || '')) { const P = this.h.pot; if (P.full > 0) { P.temp = -4; P.ice = Math.max(P.ice, .8); } } this.h.say('shyBurst'); A.m.play('flail', { big: 1 }); A.m.flash('squeeze', 1.8); this.say('shyBurst'); for (let k = 0; k < 3; k++) this.K.burst(1, h.x, h.y - .3 - k * .3, h.z, 16, { v: 1.8, up: .8, size: .07, life: 1.5, spin: 3, col: [.84, .94, 1] }); this.sfx('ice'); this.focus('mid', 2.2); this.gust = 1; }
-    demoAct(a) { if (this.left.show <= 0 || this.mode !== 'day' || this.solo || !YH.CAN[this.who].includes(YH.ACTS[a].id)) return false; this.left.show--; this.ui.left(this.left); this.demo = { a }; this.today.fb++; return true; }
+    burstShy() {
+      const A = this.A,
+        h = A.head();
+      this.s.shy = 0.35;
+      this.h.wet(A.x, A.z, 0.5);
+      this.h.wet(A.x + 0.3, A.z + 0.2, 0.4);
+      this.h.wet(A.x - 0.3, A.z + 0.2, 0.4);
+      this.h.freeze(A.x, A.z, 2.6, 'shy');
+      if (/stove/.test((this.now && YH.ACT[this.now.id].where) || '')) {
+        const P = this.h.pot;
+        if (P.full > 0) {
+          P.temp = -4;
+          P.ice = Math.max(P.ice, 0.8);
+        }
+      }
+      this.h.say('shyBurst');
+      A.m.play('flail', { big: 1 });
+      A.m.flash('squeeze', 1.8);
+      this.say('shyBurst');
+      for (let k = 0; k < 3; k++)
+        this.K.burst(1, h.x, h.y - 0.3 - k * 0.3, h.z, 16, { v: 1.8, up: 0.8, size: 0.07, life: 1.5, spin: 3, col: [0.84, 0.94, 1] });
+      this.sfx('ice');
+      this.focus('mid', 2.2);
+      this.gust = 1;
+    }
+    demoAct(a) {
+      if (this.left.show <= 0 || this.mode !== 'day' || this.solo || !YH.CAN[this.who].includes(YH.ACTS[a].id)) return false;
+      this.left.show--;
+      this.ui.left(this.left);
+      this.demo = { a };
+      this.today.fb++;
+      return true;
+    }
 
     // 배운 것 요약: 상황마다 가장 마음이 가는 일
-    belief() { const C = YH.CTX, out = []; for (let c = 0; c < C.length; c++) { const ctx = C.map((_, i) => i === 0 || i === c ? 1 : 0), row = []; for (const A of YH.ACTS) { if (!YH.CAN[this.who].includes(A.id)) continue; let b = null; for (let p = 0; p < 3; p++) { const f = YH.feat(ctx, A.i, p), mu = this.mind.mean(f), sd = Math.sqrt(this.mind.variance(f)); if (!b || mu > b.mu) b = { a: A.i, p, mu, sd }; } row.push(b); } out.push(row); } return out; }
+    belief() {
+      const C = YH.CTX,
+        out = [];
+      for (let c = 0; c < C.length; c++) {
+        const ctx = C.map((_, i) => (i === 0 || i === c ? 1 : 0)),
+          row = [];
+        for (const A of YH.ACTS) {
+          if (!YH.CAN[this.who].includes(A.id)) continue;
+          let b = null;
+          for (let p = 0; p < 3; p++) {
+            const f = YH.feat(ctx, A.i, p),
+              mu = this.mind.mean(f),
+              sd = Math.sqrt(this.mind.variance(f));
+            if (!b || mu > b.mu) b = { a: A.i, p, mu, sd };
+          }
+          row.push(b);
+        }
+        out.push(row);
+      }
+      return out;
+    }
     // 힘 조절 버릇: 무엇을 만질 때 끝까지 힘을 쓰고 싶어 하는 정도(0~1). fresh면 아무것도 안 배웠을 때
-    power(prop, fresh) { const M = this.mind, F1 = YH.ACTS.length * YH.CTX.length, NP = YH.PROPS.length, j = YH.PROPS.indexOf(prop), own = this.main ? [-.10, .10, .12] : [-.35, 0, .28], e = [0, 1, 2].map(p => Math.exp(3 * (own[p] + (fresh ? 0 : M.m[F1 + p * NP + j] + M.m[F1 + 3 * NP + p])))); return e[2] / (e[0] + e[1] + e[2]); }
+    power(prop, fresh) {
+      const M = this.mind,
+        F1 = YH.ACTS.length * YH.CTX.length,
+        NP = YH.PROPS.length,
+        j = YH.PROPS.indexOf(prop),
+        own = this.main ? [-0.1, 0.1, 0.12] : [-0.35, 0, 0.28],
+        e = [0, 1, 2].map(p => Math.exp(3 * (own[p] + (fresh ? 0 : M.m[F1 + p * NP + j] + M.m[F1 + 3 * NP + p]))));
+      return e[2] / (e[0] + e[1] + e[2]);
+    }
     // 이레째 통지표: 첫날과 오늘을 견줍니다
-    report(T) { const a = this.hist[0], b = this.hist[this.hist.length - 1], g = T.score, W = ['water', 'dish', 'food'].map(k => [{ water: '물', dish: '그릇', food: '음식' }[k], this.power(k, true), this.power(k)]); return { word: g >= 75 ? '집을 통째로 맡겨도 됩니다' : g >= 50 ? '반나절은 집을 비워도 됩니다' : g >= 25 ? '장 보러 다녀올 만큼은 됩니다' : '소화기를 가까이 두세요', first: a, last: b, power: W, taught: this.hist.reduce((n, d) => n + d.p + d.n, 0) }; }
-    endDay() { this.mode = 'night'; const T = this.today; T.score = this.h.score(); T.count = Object.assign({}, this.h.count); T.end = this.belief(); T.fresh = this.fresh; T.diary = YH.diary(this, T); this.hist.push({ d: T.day, s: T.score, u: T.useful / Math.max(1, T.acts.length), b: T.bad, p: T.praise, n: T.scold, k: T.acts.filter(a => a[1] === 2).length / Math.max(1, T.acts.length) }); T.solo = this.solo; if (this.solo) T.report = this.report(T); this.mind.sleep(); this.s.nerves *= .4; const c = this.cat; if (c) { const t = c.today; t.end = c.belief(); t.note = YH.note(c, t); T.cat = t; c.mind.sleep(); c.co = null; c.now = c.intent = null; c.A.free(); c.A.path = []; c.A.stun = 0; c.A.x = .34; c.A.z = .92; c.A.yaw = c.A.face = -.18; c.A.m.pose = 'behind'; c.A.m.mood = 'smug'; this.ui.intent(null, 'nabi'); this.diaries[this.diaries.length - 1].cat = t.note; } for (const k of ['lad', 'held', 'mopP', 'mopOn', 'canOn', 'doorOn', 'popOn']) this[k] = null; this.queue.length = 0; this.K.stream.visible = false; this.pick('seorin'); this.ui.night(T); this.save && this.save(this.pack()); }
-    nextDay() { this.h.newDay(); this.A.x = YH.SPOT.owner.x; this.A.z = YH.SPOT.owner.z; this.A.yaw = this.A.face = YH.SPOT.owner.yaw; this.A.path = []; if (this.cat) { const A = this.cat.A, q = YH.SPOT.sun; A.x = q.x; A.z = q.z; A.yaw = A.face = q.yaw; A.m.pose = 'rest'; } this.startDay(); }
-    pack() { return { v: 1, day: this.h.day, grow: this.h.plant.grow, mind: this.mind.save(), s: this.s, album: this.album, hist: this.hist, diary: (this.diaries || []).slice(-30), cat: this.cat ? { mind: this.cat.mind.save(), s: this.cat.s } : null }; }
-    unpack(q) { if (!q || q.v !== 1 || !this.mind.load(q.mind)) return false; this.h.day = q.day; this.h.plant.grow = q.grow || 0; Object.assign(this.s, q.s); this.album = q.album || {}; this.hist = q.hist || []; this.diaries = q.diary || []; if (q.cat) this.addCat(q.cat); return true; }
+    report(T) {
+      const a = this.hist[0],
+        b = this.hist[this.hist.length - 1],
+        g = T.score,
+        W = ['water', 'dish', 'food'].map(k => [{ water: '물', dish: '그릇', food: '음식' }[k], this.power(k, true), this.power(k)]);
+      return {
+        word:
+          g >= 75
+            ? '집을 통째로 맡겨도 됩니다'
+            : g >= 50
+              ? '반나절은 집을 비워도 됩니다'
+              : g >= 25
+                ? '장 보러 다녀올 만큼은 됩니다'
+                : '소화기를 가까이 두세요',
+        first: a,
+        last: b,
+        power: W,
+        taught: this.hist.reduce((n, d) => n + d.p + d.n, 0)
+      };
+    }
+    endDay() {
+      this.mode = 'night';
+      const T = this.today;
+      T.score = this.h.score();
+      T.count = Object.assign({}, this.h.count);
+      T.end = this.belief();
+      T.fresh = this.fresh;
+      T.diary = YH.diary(this, T);
+      this.hist.push({
+        d: T.day,
+        s: T.score,
+        u: T.useful / Math.max(1, T.acts.length),
+        b: T.bad,
+        p: T.praise,
+        n: T.scold,
+        k: T.acts.filter(a => a[1] === 2).length / Math.max(1, T.acts.length)
+      });
+      T.solo = this.solo;
+      if (this.solo) T.report = this.report(T);
+      this.mind.sleep();
+      this.s.nerves *= 0.4;
+      const c = this.cat;
+      if (c) {
+        const t = c.today;
+        t.end = c.belief();
+        t.note = YH.note(c, t);
+        T.cat = t;
+        c.mind.sleep();
+        c.co = null;
+        c.now = c.intent = null;
+        c.A.free();
+        c.A.path = [];
+        c.A.stun = 0;
+        c.A.x = 0.34;
+        c.A.z = 0.92;
+        c.A.yaw = c.A.face = -0.18;
+        c.A.m.pose = 'behind';
+        c.A.m.mood = 'smug';
+        this.ui.intent(null, 'nabi');
+        this.diaries[this.diaries.length - 1].cat = t.note;
+      }
+      for (const k of ['lad', 'held', 'mopP', 'mopOn', 'canOn', 'doorOn', 'popOn']) this[k] = null;
+      this.queue.length = 0;
+      this.K.stream.visible = false;
+      this.pick('seorin');
+      this.ui.night(T);
+      this.save && this.save(this.pack());
+    }
+    nextDay() {
+      this.h.newDay();
+      this.A.x = YH.SPOT.owner.x;
+      this.A.z = YH.SPOT.owner.z;
+      this.A.yaw = this.A.face = YH.SPOT.owner.yaw;
+      this.A.path = [];
+      if (this.cat) {
+        const A = this.cat.A,
+          q = YH.SPOT.sun;
+        A.x = q.x;
+        A.z = q.z;
+        A.yaw = A.face = q.yaw;
+        A.m.pose = 'rest';
+      }
+      this.startDay();
+    }
+    pack() {
+      return {
+        v: 1,
+        day: this.h.day,
+        grow: this.h.plant.grow,
+        mind: this.mind.save(),
+        s: this.s,
+        album: this.album,
+        hist: this.hist,
+        diary: (this.diaries || []).slice(-30),
+        cat: this.cat ? { mind: this.cat.mind.save(), s: this.cat.s } : null
+      };
+    }
+    unpack(q) {
+      if (!q || q.v !== 1 || !this.mind.load(q.mind)) return false;
+      this.h.day = q.day;
+      this.h.plant.grow = q.grow || 0;
+      Object.assign(this.s, q.s);
+      this.album = q.album || {};
+      this.hist = q.hist || [];
+      this.diaries = q.diary || [];
+      if (q.cat) this.addCat(q.cat);
+      return true;
+    }
 
     // ---- 매 프레임 ----
     update(dt, aspect) {
-      dt = Math.min(dt, .05) * this.speed; this.dt = dt; this.t += dt; const s = this.s, K = this.K; if (this.mode === 'day' && !this.hold) { this.h.step(dt); this.mind.tick(dt); s.shy = Math.max(0, s.shy - dt * .045); s.nerves = Math.max(0, s.nerves - dt * .022); this.run(this); const c = this.cat; if (c && c.co) { this.run(c); const q = c.s; q.shy = Math.max(0, q.shy - dt * .05); q.nerves = Math.max(0, q.nerves - dt * .03); c.mind.tick(dt); const A = c.A; if (A.v > .35 && !(A.stun > 0) && this.t > c.slipAt && this.h.iceAt(A.x, A.z) > .32) c.slip(); if (this.h.iceAt(A.x, A.z) < .2 && c.slipAt > 0 && this.t > c.slipAt) c.slipAt = 0; const dx = A.x - this.A.x, dz = A.z - this.A.z, d = Math.hypot(dx, dz); if (d < .46 && d > .01 && (A.v > .1 || this.A.v > .1)) { A.x += dx / d * (.46 - d) * .3; A.z += dz / d * (.46 - d) * .3; } } for (const q of this.queue) q.t -= dt; const due = this.queue.filter(q => q.t <= 0); if (due.length) { this.queue = this.queue.filter(q => q.t > 0); for (const q of due) q.f(); } }
-      this.gust = Math.max(0, (this.gust || 0) - dt * .8); this.wind.x = Math.sin(this.t * 3) * this.gust * 5; this.wind.z = this.gust * 2; this.A.step(dt); for (const g of this.guests) g.step(dt); this.props(dt); K.sync(this.h, dt, this.mode === 'day' ? this.slot / YH.SLOTS : .3); this.camera(dt, aspect);
+      dt = Math.min(dt, 0.05) * this.speed;
+      this.dt = dt;
+      this.t += dt;
+      const s = this.s,
+        K = this.K;
+      if (this.mode === 'day' && !this.hold) {
+        this.h.step(dt);
+        this.mind.tick(dt);
+        s.shy = Math.max(0, s.shy - dt * 0.045);
+        s.nerves = Math.max(0, s.nerves - dt * 0.022);
+        this.run(this);
+        const c = this.cat;
+        if (c && c.co) {
+          this.run(c);
+          const q = c.s;
+          q.shy = Math.max(0, q.shy - dt * 0.05);
+          q.nerves = Math.max(0, q.nerves - dt * 0.03);
+          c.mind.tick(dt);
+          const A = c.A;
+          if (A.v > 0.35 && !(A.stun > 0) && this.t > c.slipAt && this.h.iceAt(A.x, A.z) > 0.32) c.slip();
+          if (this.h.iceAt(A.x, A.z) < 0.2 && c.slipAt > 0 && this.t > c.slipAt) c.slipAt = 0;
+          const dx = A.x - this.A.x,
+            dz = A.z - this.A.z,
+            d = Math.hypot(dx, dz);
+          if (d < 0.46 && d > 0.01 && (A.v > 0.1 || this.A.v > 0.1)) {
+            A.x += (dx / d) * (0.46 - d) * 0.3;
+            A.z += (dz / d) * (0.46 - d) * 0.3;
+          }
+        }
+        for (const q of this.queue) q.t -= dt;
+        const due = this.queue.filter(q => q.t <= 0);
+        if (due.length) {
+          this.queue = this.queue.filter(q => q.t > 0);
+          for (const q of due) q.f();
+        }
+      }
+      this.gust = Math.max(0, (this.gust || 0) - dt * 0.8);
+      this.wind.x = Math.sin(this.t * 3) * this.gust * 5;
+      this.wind.z = this.gust * 2;
+      this.A.step(dt);
+      for (const g of this.guests) g.step(dt);
+      this.props(dt);
+      K.sync(this.h, dt, this.mode === 'day' ? this.slot / YH.SLOTS : 0.3);
+      this.camera(dt, aspect);
     }
-    run(R) { const dt = this.dt; if (!R.co) return; if (typeof R.wait === 'function') { if (R.wait()) R.wait = 0; } else R.wait -= dt; let n = 0; while (typeof R.wait !== 'function' && R.wait <= 0 && R.co && n++ < 3) { const r = R.co.next(); if (r.done) { R.co = null; break; } R.wait = r.value; if (r.value === 0) break; } }
+    run(R) {
+      const dt = this.dt;
+      if (!R.co) return;
+      if (typeof R.wait === 'function') {
+        if (R.wait()) R.wait = 0;
+      } else R.wait -= dt;
+      let n = 0;
+      while (typeof R.wait !== 'function' && R.wait <= 0 && R.co && n++ < 3) {
+        const r = R.co.next();
+        if (r.done) {
+          R.co = null;
+          break;
+        }
+        R.wait = r.value;
+        if (r.value === 0) break;
+      }
+    }
     props(dt) {
-      const K = this.K, own = (...ids) => this.cat && this.cat.now && ids.includes(this.cat.now.id) ? this.cat.A : this.A, A = own('tidy'), hwOf = X => s => X.P.bones[s + '_Hand'].getWorldPosition(V3()), hw = hwOf(A); if (this.lad) { K.ladle.position.set(...this.lad); K.ladle.rotation.set(0, Math.PI, 0); } else { K.ladle.position.set(-.18, 1.80, -1.60); K.ladle.rotation.set(0, 0, 0); }
-      if (this.held) { const L = hw('L'), R = hw('R'), q = this.held.p; K.hold.visible = true; if (q) K.hold.position.set(...q); else K.hold.position.set((L.x + R.x) / 2 + Math.sin(A.yaw) * .10, (L.y + R.y) / 2 - .02, (L.z + R.z) / 2 + Math.cos(A.yaw) * .10); K.holdSoup.visible = !this.held.empty; const c = this.held.frozen ? [.85, .94, 1] : K.soupCol || [.88, .55, .28]; K.holdSoup.material.color.setRGB(c[0], c[1], c[2], THREE.LinearSRGBColorSpace); } else K.hold.visible = false;
-      const M = K.mop; if (this.mopP) { const q = this.mopP, d = V3(q.tx - q.x, 1.15, q.tz - q.z).normalize(); M.position.set(q.x, 0, q.z); M.quaternion.setFromUnitVectors(V3(0, 1, 0), d); } else if (this.mopOn) { const B = own('mop'), R = hwOf(B)('R'); M.position.set(R.x + Math.sin(B.yaw) * .06, .10, R.z + Math.cos(B.yaw) * .06); M.rotation.set(0, 0, .04); } else { M.position.copy(K.mopRest); M.rotation.set(0, 0, .12); }
-      K.can.visible = !!this.canOn && !!this.canP; if (this.canP) { K.can.position.set(this.canP.x, this.canP.y, this.canP.z); K.can.rotation.set(0, .35, -this.canP.tilt * .75); } K.pop.visible = !!this.popOn; if (this.popOn) { const B = own('snack'), R = B.P.bones.R_Hand; R.updateWorldMatrix(true, false); K.pop.position.set(-.075, .0, .03).applyMatrix4(R.matrixWorld); const hd = B.head(); K.pop.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(hd.x - K.pop.position.x, hd.y - .03 - K.pop.position.y, hd.z - K.pop.position.z).multiplyScalar(.7).add(V3(0, .10, 0)).normalize()); } K.door.rotation.y += ((this.doorOn ? -1.5 : 0) - K.door.rotation.y) * (1 - Math.exp(-dt * 8));
+      const K = this.K,
+        own = (...ids) => (this.cat && this.cat.now && ids.includes(this.cat.now.id) ? this.cat.A : this.A),
+        A = own('tidy'),
+        hwOf = X => s => X.P.bones[s + '_Hand'].getWorldPosition(V3()),
+        hw = hwOf(A);
+      if (this.lad) {
+        K.ladle.position.set(...this.lad);
+        K.ladle.rotation.set(0, Math.PI, 0);
+      } else {
+        K.ladle.position.set(-0.18, 1.8, -1.6);
+        K.ladle.rotation.set(0, 0, 0);
+      }
+      if (this.held) {
+        const L = hw('L'),
+          R = hw('R'),
+          q = this.held.p;
+        K.hold.visible = true;
+        if (q) K.hold.position.set(...q);
+        else K.hold.position.set((L.x + R.x) / 2 + Math.sin(A.yaw) * 0.1, (L.y + R.y) / 2 - 0.02, (L.z + R.z) / 2 + Math.cos(A.yaw) * 0.1);
+        K.holdSoup.visible = !this.held.empty;
+        const c = this.held.frozen ? [0.85, 0.94, 1] : K.soupCol || [0.88, 0.55, 0.28];
+        K.holdSoup.material.color.setRGB(c[0], c[1], c[2], THREE.LinearSRGBColorSpace);
+      } else K.hold.visible = false;
+      const M = K.mop;
+      if (this.mopP) {
+        const q = this.mopP,
+          d = V3(q.tx - q.x, 1.15, q.tz - q.z).normalize();
+        M.position.set(q.x, 0, q.z);
+        M.quaternion.setFromUnitVectors(V3(0, 1, 0), d);
+      } else if (this.mopOn) {
+        const B = own('mop'),
+          R = hwOf(B)('R');
+        M.position.set(R.x + Math.sin(B.yaw) * 0.06, 0.1, R.z + Math.cos(B.yaw) * 0.06);
+        M.rotation.set(0, 0, 0.04);
+      } else {
+        M.position.copy(K.mopRest);
+        M.rotation.set(0, 0, 0.12);
+      }
+      K.can.visible = !!this.canOn && !!this.canP;
+      if (this.canP) {
+        K.can.position.set(this.canP.x, this.canP.y, this.canP.z);
+        K.can.rotation.set(0, 0.35, -this.canP.tilt * 0.75);
+      }
+      K.pop.visible = !!this.popOn;
+      if (this.popOn) {
+        const B = own('snack'),
+          R = B.P.bones.R_Hand;
+        R.updateWorldMatrix(true, false);
+        K.pop.position.set(-0.075, 0.0, 0.03).applyMatrix4(R.matrixWorld);
+        const hd = B.head();
+        K.pop.quaternion.setFromUnitVectors(
+          V3(0, 1, 0),
+          V3(hd.x - K.pop.position.x, hd.y - 0.03 - K.pop.position.y, hd.z - K.pop.position.z)
+            .multiplyScalar(0.7)
+            .add(V3(0, 0.1, 0))
+            .normalize()
+        );
+      }
+      K.door.rotation.y += ((this.doorOn ? -1.5 : 0) - K.door.rotation.y) * (1 - Math.exp(-dt * 8));
     }
     camera(dt, aspect) {
-      const a = aspect || 1.6, tall = a < .9, me = this.mode === 'day' ? this.picked : this, A = me.A, two = this.cat && this.mode === 'day' ? (this.cat.A.x + this.A.x) / 2 : A.x; if (this.shotT > 0) { this.shotT -= dt; if (this.shotT <= 0) this.shot = 'room'; } else this.shot = me.now && !A.path.length && A.z < -.5 && Math.cos(A.yaw) < 0 ? 'work' : 'room'; let P, L, F = 30; const back = A.z < 0;
-      if (this.mode === 'title') { P = V3(A.x + .55 + Math.sin(this.t * .3) * .05, 1.52, A.z + (tall ? 2.5 : 2.2)); L = V3(A.x + (tall ? 0 : -.42), tall ? 1.30 : 1.36, A.z); F = tall ? 32 : 28; }
-      else if (this.shot === 'close') { const low = clamp(1.50 - A.head().y, 0, .8) * .92; P = V3(A.x + .35, 1.58 - low * .55, Math.min(4.2, A.z + (tall ? 2.35 : 1.95))); L = V3(A.x, (tall ? 1.36 : 1.42) - low * .85, A.z); F = 28; }
-      else if (this.shot === 'work') { const side = A.x < .1 ? 1 : -1, k = tall ? 1.45 : 1; P = V3(clamp(A.x + side * 1.85 * k, -2.3, 2.3), 1.58, A.z + .95 * k + (tall ? .5 : 0)); L = V3(A.x - side * .10, tall ? 1.05 : 1.14, A.z - .10); F = tall ? 38 : 33; }
-      else if (this.shot === 'mid') { P = V3(A.x * .8, 1.55, A.z + (tall ? 4.0 : 3.0)); L = V3(A.x, tall ? 1.08 : 1.18, A.z); F = 30; }
-      else { const d = tall ? 5.4 : 4.1; const ax = mix(two, A.x, tall ? .85 : .55); P = V3(ax * .55 + .10, 1.72, d - .4 + Math.min(.4, Math.max(0, A.z * .3))); L = V3(ax * (tall ? .92 : .72) + .06, tall ? 1.0 : 1.05, -.35 + A.z * .35); F = tall ? 32 : 30; }
-      if (this.mode === 'night') { P = V3(A.x + .3, 1.56, A.z + (tall ? 2.9 : 2.5)); L = V3(A.x + (tall ? 0 : -.5), tall ? 1.05 : 1.36, A.z); F = 30; }
-      const k = 1 - Math.exp(-dt * (this.snap ? 99 : 2.6)); this.snap = false; this.camP.lerp(P, k); this.camL.lerp(L, k); this.camF += (F - this.camF) * k; const c = this.cam; c.fov = this.camF; c.aspect = a; c.position.copy(this.camP); c.lookAt(this.camL); c.updateProjectionMatrix(); if (this.mode !== 'day') { A.m.look = this.camP.clone(); if (this.cat) this.cat.A.m.look = this.camP.clone(); }
+      const a = aspect || 1.6,
+        tall = a < 0.9,
+        me = this.mode === 'day' ? this.picked : this,
+        A = me.A,
+        two = this.cat && this.mode === 'day' ? (this.cat.A.x + this.A.x) / 2 : A.x;
+      if (this.shotT > 0) {
+        this.shotT -= dt;
+        if (this.shotT <= 0) this.shot = 'room';
+      } else this.shot = me.now && !A.path.length && A.z < -0.5 && Math.cos(A.yaw) < 0 ? 'work' : 'room';
+      let P,
+        L,
+        F = 30;
+      const back = A.z < 0;
+      if (this.mode === 'title') {
+        P = V3(A.x + 0.55 + Math.sin(this.t * 0.3) * 0.05, 1.52, A.z + (tall ? 2.5 : 2.2));
+        L = V3(A.x + (tall ? 0 : -0.42), tall ? 1.3 : 1.36, A.z);
+        F = tall ? 32 : 28;
+      } else if (this.shot === 'close') {
+        const low = clamp(1.5 - A.head().y, 0, 0.8) * 0.92;
+        P = V3(A.x + 0.35, 1.58 - low * 0.55, Math.min(4.2, A.z + (tall ? 2.35 : 1.95)));
+        L = V3(A.x, (tall ? 1.36 : 1.42) - low * 0.85, A.z);
+        F = 28;
+      } else if (this.shot === 'work') {
+        const side = A.x < 0.1 ? 1 : -1,
+          k = tall ? 1.45 : 1;
+        P = V3(clamp(A.x + side * 1.85 * k, -2.3, 2.3), 1.58, A.z + 0.95 * k + (tall ? 0.5 : 0));
+        L = V3(A.x - side * 0.1, tall ? 1.05 : 1.14, A.z - 0.1);
+        F = tall ? 38 : 33;
+      } else if (this.shot === 'mid') {
+        P = V3(A.x * 0.8, 1.55, A.z + (tall ? 4.0 : 3.0));
+        L = V3(A.x, tall ? 1.08 : 1.18, A.z);
+        F = 30;
+      } else {
+        const d = tall ? 5.4 : 4.1;
+        const ax = mix(two, A.x, tall ? 0.85 : 0.55);
+        P = V3(ax * 0.55 + 0.1, 1.72, d - 0.4 + Math.min(0.4, Math.max(0, A.z * 0.3)));
+        L = V3(ax * (tall ? 0.92 : 0.72) + 0.06, tall ? 1.0 : 1.05, -0.35 + A.z * 0.35);
+        F = tall ? 32 : 30;
+      }
+      if (this.mode === 'night') {
+        P = V3(A.x + 0.3, 1.56, A.z + (tall ? 2.9 : 2.5));
+        L = V3(A.x + (tall ? 0 : -0.5), tall ? 1.05 : 1.36, A.z);
+        F = 30;
+      }
+      const k = 1 - Math.exp(-dt * (this.snap ? 99 : 2.6));
+      this.snap = false;
+      this.camP.lerp(P, k);
+      this.camL.lerp(L, k);
+      this.camF += (F - this.camF) * k;
+      const c = this.cam;
+      c.fov = this.camF;
+      c.aspect = a;
+      c.position.copy(this.camP);
+      c.lookAt(this.camL);
+      c.updateProjectionMatrix();
+      if (this.mode !== 'day') {
+        A.m.look = this.camP.clone();
+        if (this.cat) this.cat.A.m.look = this.camP.clone();
+      }
     }
   };
 
   // 일기: 문장 틀에 오늘의 실제 값과 바뀐 마음을 끼웁니다
   YH.diary = (g, T) => {
-    const L = [], c = T.count, r = g.rnd, A = YH.ACTS, sure = b => b.sd < .28 ? '확실하다.' : b.sd < .42 ? '아마 그렇다.' : '아직 잘 모르겠다.'; L.push(pick([['하숙 ' + T.day + '일째. 눈은 안 왔다. 부엌에는 왔다.'], [T.day + '일째 밤. 냉장고 돌아가는 소리가 자장가 같다.'], ['하숙 ' + T.day + '일째. 인간의 부엌은 아직 뜨겁다.']], r)[0]);
-    if (c.served) L.push('따뜻한 국을 ' + c.served + '그릇이나 냈다. 내가. 이 손으로.'); else if (c.iced) L.push('국을 냈는데 숟가락이 안 들어갔다. 주인은 웃었다. 웃은 거 맞겠지.'); else L.push('오늘은 국을 못 냈다. 주인 배에서 소리가 났다.'); if (c.broken) L.push('그릇 ' + c.broken + '개가 스스로 떨어졌다. 목격자는 없다.');
+    const L = [],
+      c = T.count,
+      r = g.rnd,
+      A = YH.ACTS,
+      sure = b => (b.sd < 0.28 ? '확실하다.' : b.sd < 0.42 ? '아마 그렇다.' : '아직 잘 모르겠다.');
+    L.push(
+      pick(
+        [
+          ['하숙 ' + T.day + '일째. 눈은 안 왔다. 부엌에는 왔다.'],
+          [T.day + '일째 밤. 냉장고 돌아가는 소리가 자장가 같다.'],
+          ['하숙 ' + T.day + '일째. 인간의 부엌은 아직 뜨겁다.']
+        ],
+        r
+      )[0]
+    );
+    if (c.served) L.push('따뜻한 국을 ' + c.served + '그릇이나 냈다. 내가. 이 손으로.');
+    else if (c.iced) L.push('국을 냈는데 숟가락이 안 들어갔다. 주인은 웃었다. 웃은 거 맞겠지.');
+    else L.push('오늘은 국을 못 냈다. 주인 배에서 소리가 났다.');
+    if (c.broken) L.push('그릇 ' + c.broken + '개가 스스로 떨어졌다. 목격자는 없다.');
     // 가장 크게 바뀐 믿음 셋
-    const ch = []; T.end.forEach((row, ci) => row.forEach((b, ai) => { const o = T.start[ci][ai], d = b.mu - o.mu; if (ci === 0 || Math.abs(d) > .02) ch.push({ ci, b, d }); })); ch.sort((x, y) => Math.abs(y.d) * (y.ci ? 1 : .8) - Math.abs(x.d) * (x.ci ? 1 : .8)); const used = {}; T.learnt = []; for (const x of ch) { if (T.learnt.length >= 3 || Math.abs(x.d) < .12) break; if (used[x.b.a]) continue; used[x.b.a] = 1; const n = A[x.b.a].name, w = x.ci ? YH.CTX[x.ci][0] + ' ' : '', hw = ['살살 ', '조금 차갑게 ', '힘껏 얼려 가며 '][x.b.p]; const up = x.d > 0; T.learnt.push({ up, text: up ? `${w}${hw}${n}. 주인이 좋아한다. ${sure(x.b)}` : `${w}${n}, 주인이 싫어한다. ${sure(x.b)}` }); }
-    if (g.solo) L.push('주인이 하루 종일 보기만 했다. 떨리지 않았다. 바닥이 조금 언 건 우연이다.'); else if (!T.fb) L.push('주인은 오늘 아무 말이 없었다. 나는 하고 싶은 걸 했다.'); else if (T.scold > T.praise * 2 && T.scold > 3) L.push('많이 혼났다. 뭘 하면 안 되는지는 알겠는데, 뭘 하면 되는지는 모르겠다.'); else if (T.praise > 6 && T.scold < 2) L.push('칭찬을 ' + T.praise + '번 받았다. 세어 본 건 아니다. 세어졌다.'); if (g.s.habit > .5) L.push('요즘은 칭찬을 들어도 덜 언다. 조금 아쉽다.');
-    if (T.day >= YH.CAT_DAY && g.cat) { const c = T.count, n = g.cat.today; L.push(T.day === YH.CAT_DAY ? '고양이가 들어왔다. 집세는 귀여움으로 낸다고 했다. 인간 세상의 규칙은 어렵다.' : n.bad > n.useful ? '나비가 또 사고를 쳤다. ' + n.bad + '번. 내가 친 사고는 세지 않았다.' : '나비가 오늘은 도움이 됐다. 꼬리가 하루 종일 서 있었다.'); }
-    T.lines = L; (g.diaries = g.diaries || []).push({ d: T.day, L, learnt: T.learnt, s: T.score }); return L;
+    const ch = [];
+    T.end.forEach((row, ci) =>
+      row.forEach((b, ai) => {
+        const o = T.start[ci][ai],
+          d = b.mu - o.mu;
+        if (ci === 0 || Math.abs(d) > 0.02) ch.push({ ci, b, d });
+      })
+    );
+    ch.sort((x, y) => Math.abs(y.d) * (y.ci ? 1 : 0.8) - Math.abs(x.d) * (x.ci ? 1 : 0.8));
+    const used = {};
+    T.learnt = [];
+    for (const x of ch) {
+      if (T.learnt.length >= 3 || Math.abs(x.d) < 0.12) break;
+      if (used[x.b.a]) continue;
+      used[x.b.a] = 1;
+      const n = A[x.b.a].name,
+        w = x.ci ? YH.CTX[x.ci][0] + ' ' : '',
+        hw = ['살살 ', '조금 차갑게 ', '힘껏 얼려 가며 '][x.b.p];
+      const up = x.d > 0;
+      T.learnt.push({ up, text: up ? `${w}${hw}${n}. 주인이 좋아한다. ${sure(x.b)}` : `${w}${n}, 주인이 싫어한다. ${sure(x.b)}` });
+    }
+    if (g.solo) L.push('주인이 하루 종일 보기만 했다. 떨리지 않았다. 바닥이 조금 언 건 우연이다.');
+    else if (!T.fb) L.push('주인은 오늘 아무 말이 없었다. 나는 하고 싶은 걸 했다.');
+    else if (T.scold > T.praise * 2 && T.scold > 3) L.push('많이 혼났다. 뭘 하면 안 되는지는 알겠는데, 뭘 하면 되는지는 모르겠다.');
+    else if (T.praise > 6 && T.scold < 2) L.push('칭찬을 ' + T.praise + '번 받았다. 세어 본 건 아니다. 세어졌다.');
+    if (g.s.habit > 0.5) L.push('요즘은 칭찬을 들어도 덜 언다. 조금 아쉽다.');
+    if (T.day >= YH.CAT_DAY && g.cat) {
+      const c = T.count,
+        n = g.cat.today;
+      L.push(
+        T.day === YH.CAT_DAY
+          ? '고양이가 들어왔다. 집세는 귀여움으로 낸다고 했다. 인간 세상의 규칙은 어렵다.'
+          : n.bad > n.useful
+            ? '나비가 또 사고를 쳤다. ' + n.bad + '번. 내가 친 사고는 세지 않았다.'
+            : '나비가 오늘은 도움이 됐다. 꼬리가 하루 종일 서 있었다.'
+      );
+    }
+    T.lines = L;
+    (g.diaries = g.diaries || []).push({ d: T.day, L, learnt: T.learnt, s: T.score });
+    return L;
   };
   // 나비의 메모: 길게 쓰기 싫어서 몇 줄만. 내용은 역시 실제로 바뀐 마음에서 옵니다
-  YH.note = (c, T) => { const L = [], ch = []; if (!T.acts.length) return ['잤다.']; T.end.forEach((row, ci) => row.forEach((b, ai) => { const d = b.mu - T.start[ci][ai].mu; ch.push({ ci, b, d }); })); ch.sort((x, y) => Math.abs(y.d) - Math.abs(x.d)); const used = {}; for (const x of ch) { if (L.length >= 3 || Math.abs(x.d) < .12) break; if (used[x.b.a]) continue; used[x.b.a] = 1; const n = YH.ACTS[x.b.a].name, h = YH.HOW_NABI[x.b.p]; L.push(x.d > 0 ? `${n}, ${h}. 하면 쓰다듬어 준다. 메모.` : `${n}. 하면 목소리가 낮아진다. 안 볼 때 하자.`); } if (!L.length) L.push('배운 거 없음. 이미 완벽함.'); L.push(c.s.trust > .5 ? '이 집, 나쁘지 않다.' : '아직 임시로 있는 거다.'); return L; };
+  YH.note = (c, T) => {
+    const L = [],
+      ch = [];
+    if (!T.acts.length) return ['잤다.'];
+    T.end.forEach((row, ci) =>
+      row.forEach((b, ai) => {
+        const d = b.mu - T.start[ci][ai].mu;
+        ch.push({ ci, b, d });
+      })
+    );
+    ch.sort((x, y) => Math.abs(y.d) - Math.abs(x.d));
+    const used = {};
+    for (const x of ch) {
+      if (L.length >= 3 || Math.abs(x.d) < 0.12) break;
+      if (used[x.b.a]) continue;
+      used[x.b.a] = 1;
+      const n = YH.ACTS[x.b.a].name,
+        h = YH.HOW_NABI[x.b.p];
+      L.push(x.d > 0 ? `${n}, ${h}. 하면 쓰다듬어 준다. 메모.` : `${n}. 하면 목소리가 낮아진다. 안 볼 때 하자.`);
+    }
+    if (!L.length) L.push('배운 거 없음. 이미 완벽함.');
+    L.push(c.s.trust > 0.5 ? '이 집, 나쁘지 않다.' : '아직 임시로 있는 거다.');
+    return L;
+  };
 })(typeof self !== 'undefined' ? self : globalThis);
