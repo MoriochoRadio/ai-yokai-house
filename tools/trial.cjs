@@ -1,0 +1,36 @@
+// 가르치기 시험: 성격이 다른 주인 다섯이 같은 서린을 가르치면 정말 다르게 자라는가?
+//   node tools/trial.cjs [씨앗 수=20] [날 수=6]
+require('../src/house.js'); require('../src/mind.js'); const YH = globalThis.YH, N = +process.argv[2] || 20, DAYS = +process.argv[3] || 6, SLOTS = 16;
+const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+// 주인: 결과를 보고 [반응(+1/-1/0), 늦는 시간(초)]
+const OWN = {
+  '살림꾼': (r, q) => r.good > .5 && r.good > r.bad ? [q() < .8 ? 1 : 0, .8] : r.bad > .5 ? [q() < .8 ? -1 : 0, .8] : r.good <= 0 && q() < .25 ? [-.5, 1] : [0, 0],
+  '오냐오냐': (r, q) => q() < .75 ? [1, .8] : [0, 0],
+  '호랑이': (r, q) => r.bad > .2 || r.good <= 0 ? [q() < .8 ? -1 : 0, .8] : [0, 0],
+  '얼음 좋아': (r, q) => r.c >= 1.5 ? [q() < .8 ? 1 : 0, .8] : r.good > .5 && q() < .3 ? [-1, 1] : [0, 0],
+  '늦은 살림꾼': (r, q) => r.good > .5 && r.good > r.bad ? [q() < .8 ? 1 : 0, 6.5] : r.bad > .5 ? [q() < .8 ? -1 : 0, 6.5] : [0, 0],
+  '손짓하는 주인': (r, q) => OWN['살림꾼'](r, q),
+  '아무 말 없음': () => [0, 0]
+};
+// 모범 답안: 규칙을 다 아는 살림꾼이 하면 몇 점까지 나오나 (배우는 머리가 아님)
+const best = h => { const p = h.pot; if (p.over > .3 && h.stove.on) return p.cook >= 1 ? 'off' : 'stir'; if (p.full < .2) return 'cook'; if (p.cook >= 1 && h.stove.on) return 'off'; if (h.table.bowls.some(b => b.old)) return 'tidy'; if (p.cook >= .8 && h.sink.clean > 0 && h.count.served < 3) return 'serve'; if (h.plant.water < .45) return 'water'; if (h.wetSum() > .6 || h.shards()) return 'mop'; if (h.sink.dirty > 0) return 'wash'; if (!h.stove.on && p.cook < .8) return 'cook'; return 'stir'; };
+const run = (own, seed) => {
+  const q = rng(seed * 977 + 5), h = new YH.House({ rnd: q }), m = new YH.Mind({ rnd: q, nature: YH.NATURE.seorin }), s = { heat: .2 }, days = [];
+  for (let d = 0; d < DAYS; d++) {
+    if (d) { h.newDay(); m.sleep(); } const D = { useful: 0, bad: 0, fb: 0, acts: new Array(12).fill(0), pow: [0, 0, 0], score: 0 }; const pend = [];
+    for (let k = 0; k < SLOTS; k++) {
+      const ctx = YH.context(h, s), c = own === '모범' ? { a: YH.ACT[best(h)].i, p: 0, f: YH.feat(ctx, YH.ACT[best(h)].i, 0) } : m.choose(ctx), sec = YH.ACTS[c.a].sec, go = (dt) => { for (let t = 0; t < dt; t += .2) { m.tick(.2); h.step(.2); for (const p of pend) if (!p.done && m.t >= p.at) { p.done = 1; m.feedback(p.y); D.fb++; } } };
+      go(2); if (own === '손짓하는 주인') { const w = YH.ACT[best(h)].i; if (q() < .12) { m.show(ctx, w, 0); D.fb++; } else if (c.a !== w && q() < .35 || c.p === 2 && q() < .5) { m.hint(ctx, c.a, c.p, -1); D.fb++; Object.assign(c, m.choose(ctx)); } else if (c.a === w && q() < .35) { m.hint(ctx, c.a, c.p, 1); D.fb++; } } m.begin(ctx, c); go(sec); const r = h.finish(YH.ACTS[c.a].id, c.p, 0); m.end(); s.heat = Math.min(1, Math.max(0, s.heat + (h.stove.on ? .10 : .03) - (/cool|snack/.test(YH.ACTS[c.a].id) ? .6 : 0))); if (h.table.bowls.some(b => !b.old) && q() < .7) h.eat();
+      const [y, late] = (OWN[own] || (() => [0, 0]))(r, q); if (y) pend.push({ y, at: m.t + late }); go(1.2); D.useful += r.good > .5 && r.good > r.bad ? 1 : 0; D.bad += r.bad > .5 ? 1 : 0; D.acts[c.a]++; D.pow[c.p]++;
+    }
+    D.score = h.score(); days.push(D);
+  }
+  return { days, m, h };
+};
+const avg = a => a.reduce((x, y) => x + y, 0) / a.length, out = {}, last = {};
+for (const o in OWN) { const R = []; for (let i = 0; i < N; i++) R.push(run(o, i + 1)); last[o] = R; out[o] = Array.from({ length: DAYS }, (_, d) => ({ useful: avg(R.map(r => r.days[d].useful / SLOTS)), bad: avg(R.map(r => r.days[d].bad / SLOTS)), score: avg(R.map(r => r.days[d].score)), fb: avg(R.map(r => r.days[d].fb)), strong: avg(R.map(r => r.days[d].pow[2] / SLOTS)) })); }
+for (const o in out) { console.log('\n' + o); console.log('  날     ' + out[o].map((_, i) => String(i + 1).padStart(6)).join('')); for (const [k, n, f] of [['useful', '쓸모 %', 100], ['bad', '사고 %', 100], ['strong', '힘껏 %', 100], ['score', '점수', 1], ['fb', '반응 수', 1]]) console.log('  ' + n.padEnd(7) + out[o].map(x => (x[k] * f).toFixed(k === 'fb' ? 1 : 0).padStart(6)).join('')); }
+// 자란 모습만 보고 누가 가르쳤는지 맞히기 (하나 빼고 가까운 평균 찾기). 우연이면 1/여섯
+const vec = r => { const v = []; const T = r.days.slice(-3); for (let a = 0; a < 12; a++) v.push(avg(T.map(d => d.acts[a] / SLOTS))); for (let p = 0; p < 3; p++) v.push(avg(T.map(d => d.pow[p] / SLOTS))); return v; }; const names = Object.keys(OWN).filter(x => x !== '손짓하는 주인'), V = names.map(o => last[o].map(vec)); let hit = 0, tot = 0; const conf = names.map(() => names.map(() => 0)); names.forEach((o, oi) => V[oi].forEach((v, i) => { let best = 0, bd = 1e9; names.forEach((_, qi) => { const W = V[qi].filter((_, j) => qi !== oi || j !== i), c = v.map((_, k) => avg(W.map(x => x[k]))), d = v.reduce((s, x, k) => s + (x - c[k]) ** 2, 0); if (d < bd) { bd = d; best = qi; } }); conf[oi][best]++; tot++; if (best === oi) hit++; })); { const R = []; for (let i = 0; i < N; i++) R.push(run('모범', i + 1)); console.log('\n모범 답안(배우지 않는 규칙): 점수 ' + avg(R.map(r => avg(r.days.map(d => d.score)))).toFixed(0) + ', 쓸모 ' + (avg(R.map(r => avg(r.days.map(d => d.useful / SLOTS)))) * 100).toFixed(0) + '%'); }
+console.log('\n가르친 주인 맞히기: ' + hit + '/' + tot + ' = ' + (hit / tot * 100).toFixed(0) + '% (우연 ' + (100 / names.length).toFixed(0) + '%)'); names.forEach((o, i) => console.log('  ' + o.padEnd(8) + conf[i].join(' ')));
+console.log('\n마지막 사흘에 가장 자주 한 일'); for (const o in last) { const c = new Array(12).fill(0); for (const r of last[o]) for (const d of r.days.slice(-3)) d.acts.forEach((x, i) => c[i] += x); const t = c.reduce((a, b) => a + b); console.log('  ' + o + ': ' + c.map((x, i) => [x / t, YH.ACTS[i].name]).sort((a, b) => b[0] - a[0]).slice(0, 5).map(x => x[1] + ' ' + (x[0] * 100).toFixed(0) + '%').join(', ')); }
