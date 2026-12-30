@@ -15,13 +15,12 @@
       }
     }
   };
-  const mapNames = o => o;
   CK.Person = class {
-    // spec: { shape, face, wear(rig, person), code: true면 코드로 빚은 얼굴 }
+    // spec: { shape, face, chains(rig), wear(rig, person) }
     constructor(spec) {
       this.spec = spec; const rig = this.rig = new CK.Rig(spec.shape); CK.sleeveBones(rig); this.group = new THREE.Group(); this.group.add(rig.root); this.bones = rig.bones; this.springs = []; const chains = spec.chains ? spec.chains(rig) : []; rig.skeleton(); this.headInv = { value: new THREE.Matrix4() };
       this.headC = rig.warp(CK.SKULL.c); this.cloth = { sk0: { value: new THREE.Vector4(1, 0, 0, 0) }, sk1: { value: new THREE.Vector4() }, legL: { value: new THREE.Vector4() }, legR: { value: new THREE.Vector4() }, skT: { value: 0 } };
-      this.face = spec.code ? new CK.CodeFace(rig, spec.face, this.group, this) : new CK.VFace(rig, spec.face, this.group); if (spec.code) CK.codeBody(rig, spec.face, this.group); else CK.skinBody(rig, spec.face, this.group);
+      this.face = new CK.VFace(rig, spec.face, this.group); CK.skinBody(rig, spec.face, this.group);
       spec.wear(rig, this); for (const c of chains) this.springs.push(new CK.Spring(rig, c.names, c)); this.sway = new THREE.Vector2(); this.swayV = new THREE.Vector2(); this.hipP = null; this.twist = 0; this.sleeve = { L: 0, R: 0 }; this.t = Math.random() * 9;
     }
     // 머리카락 한 벌

@@ -7,7 +7,7 @@
   CK.tex = (c, o) => { const t = new THREE.Texture(c); t.flipY = false; t.premultiplyAlpha = true; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace; Object.assign(t, o); t.needsUpdate = true; return t; };
 
   // 빚기: 같은 바탕에서 키, 다리 길이, 얼굴 길이, 턱, 눈매를 바꿉니다
-  const SHAPE = { leg: 1.085, head: .95, face: 1.05, jaw: .06, eye: 1, eyeTilt: 0, eyeGap: 0, shoulder: 1.03, neck: 1.06 };
+  const SHAPE = { leg: 1.085, head: .95, face: 1.05, jaw: .06, eye: 1, eyeTilt: 0, eyeGap: 0, shoulder: 1.03, neck: 1.06, hand: .9 };
   const shaper = s => {
     const lift = .92 * (s.leg - 1);
     return p => {
@@ -19,6 +19,7 @@
         const h = mix(1, s.head, smooth(1.35, 1.41, y)); ax *= h; z = .0 + (z - .0) * h; y = 1.385 + (y - 1.385) * mix(1, s.head, smooth(1.385, 1.40, y));
       }
       if (y > 1.36 && ax > .08) ax = .08 + (ax - .08) * (1 - .42 * smooth(1.36, 1.40, y)); // 귀를 작게
+      if (ax > .52) { const k = 1 - (1 - s.hand) * smooth(.52, .56, ax); ax = .53 + (ax - .53) * k; y = 1.299 + (y - 1.299) * k; z = .010 + (z - .010) * k; }
       y += (s.neck - 1) * .08 * smooth(1.33, 1.40, y); ax *= mix(1, s.shoulder, smooth(.05, .11, ax) * smooth(1.05, 1.2, y)); 
       y = y < .92 ? y * s.leg : y + lift; return [sg * ax, y, z];
     };
@@ -52,21 +53,24 @@
   const paint = (k, f) => { const im = imgs[k], c = canvas(im.width, im.height), g = c.getContext('2d'); g.drawImage(im, 0, 0); if (f) { const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 0; i < a.length; i += 4) f(a, i); g.putImageData(d, 0, 0); } return c; };
   // 피부색 바꾸기: 원래 그림의 명암만 남기고 새 색으로
   CK.skinTone = (k, s) => { const A = CK.hex(s.light).map(x => x * 255), B = CK.hex(s.deep).map(x => x * 255); return paint(k, (a, i) => { const t = clamp((238 - (a[i + 1] * .7 + a[i + 2] * .3)) / 110, 0, 1.25); for (let e = 0; e < 3; e++) a[i + e] = clamp(A[e] + (B[e] - A[e]) * t, 0, 255); }); };
-  CK.inked = (k, dark, mid) => { const A = CK.hex(dark), B = CK.hex(mid); return paint(k, (a, i) => { const t = a[i] / 255; for (let e = 0; e < 3; e++) a[i + e] = (A[e] + (B[e] - A[e]) * t * t) * 255; }); };
+  CK.inked = (k, dark, mid, bold) => { const A = CK.hex(dark), B = CK.hex(mid); return paint(k, (a, i) => { const t = a[i] / 255; for (let e = 0; e < 3; e++) a[i + e] = (A[e] + (B[e] - A[e]) * t * t) * 255; if (bold) a[i + 3] = Math.min(255, a[i + 3] * bold); }); };
   CK.baseImage = k => imgs[k];
 
   // 눈동자. 가운데 무늬는 인물마다 다르게 그립니다
   CK.drawIris = (o) => {
     const c = canvas(1024, 512), g = c.getContext('2d');
     for (const [cx, side] of [[256, -1], [768, 1]]) {
-      g.save(); g.translate(cx, 256); const rx = 117 * (o.size || 1), ry = 134 * (o.size || 1), el = (x, y, a, b) => { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); };
-      el(0, 0, rx, ry); g.save(); g.clip(); let q = g.createLinearGradient(0, -ry, 0, ry); q.addColorStop(0, o.top); q.addColorStop(.42, o.mid); q.addColorStop(1, o.low); g.fillStyle = q; g.fillRect(-140, -140, 280, 280);
-      q = g.createRadialGradient(0, ry * .55, 4, 0, ry * .5, rx * 1.05); q.addColorStop(0, o.glow); q.addColorStop(1, o.glow + '00'); g.globalAlpha = .9; g.fillStyle = q; g.fillRect(-140, -140, 280, 280); g.globalAlpha = 1;
+      g.save(); g.translate(cx, 256); const rx = 119, ry = 136, el = (x, y, a, b, r) => { g.beginPath(); g.ellipse(x, y, a, b, r || 0, 0, 7); };
+      el(0, 0, rx, ry); g.save(); g.clip(); let q = g.createLinearGradient(0, -ry, 0, ry); q.addColorStop(0, o.top); q.addColorStop(.34, o.top); q.addColorStop(.62, o.mid); q.addColorStop(1, o.low); g.fillStyle = q; g.fillRect(-140, -140, 280, 280);
+      // 아래쪽에 고인 빛과 가는 결
+      q = g.createRadialGradient(0, ry * .62, 6, 0, ry * .5, rx * 1.02); q.addColorStop(0, o.glow); q.addColorStop(.35, o.glow + 'aa'); q.addColorStop(1, o.glow + '00'); g.fillStyle = q; g.fillRect(-140, -140, 280, 280);
+      g.lineCap = 'round'; for (let k = 0; k < 40; k++) { const a = k / 40 * 6.283, r0 = 46, r1 = 74 + (k * 37 % 23); g.strokeStyle = Math.sin(a) > -.1 ? 'rgba(255,255,255,.20)' : 'rgba(255,255,255,.09)'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0 * 1.14); g.lineTo(Math.cos(a) * r1, Math.sin(a) * r1 * 1.14); g.stroke(); }
       if (o.pattern) o.pattern(g, rx, ry);
-      q = g.createRadialGradient(0, 4, 5, 0, 4, 46); q.addColorStop(0, o.pupil); q.addColorStop(.72, o.pupil); q.addColorStop(1, o.pupil + '00'); g.save(); g.scale(.82, 1.06); g.fillStyle = q; el(0, 4, 48, 48); g.fill(); g.restore();
-      q = g.createLinearGradient(0, -ry, 0, -ry * .1); q.addColorStop(0, o.ring + 'dd'); q.addColorStop(1, o.ring + '00'); g.fillStyle = q; g.fillRect(-140, -140, 280, 160); g.restore();
-      g.lineWidth = 13; g.strokeStyle = o.ring; el(0, 0, rx - 5, ry - 5); g.stroke();
-      g.fillStyle = '#fff'; g.save(); g.translate(-34, -58); g.rotate(-.35); el(0, 0, 33, 25); g.fill(); g.restore(); g.globalAlpha = .92; el(42, 62, 13, 12); g.fill(); g.globalAlpha = .55; el(-46, 34, 7, 9); g.fill(); g.restore();
+      q = g.createRadialGradient(0, 0, 4, 0, 0, 44); q.addColorStop(0, o.pupil); q.addColorStop(.78, o.pupil); q.addColorStop(1, o.pupil + '00'); g.save(); g.scale(.86, 1.16); g.fillStyle = q; el(0, 0, 46, 46); g.fill(); g.restore();
+      q = g.createLinearGradient(0, -ry, 0, ry * .05); q.addColorStop(0, o.ring + 'f2'); q.addColorStop(.45, o.ring + '99'); q.addColorStop(1, o.ring + '00'); g.fillStyle = q; g.fillRect(-140, -140, 280, 170);
+      g.strokeStyle = o.rimC || 'rgba(255,255,255,.55)'; g.lineWidth = 7; g.beginPath(); g.ellipse(0, 0, rx - 17, ry - 17, 0, .35, 2.8); g.stroke(); g.restore();
+      g.lineWidth = 12; g.strokeStyle = o.ring; el(0, 0, rx - 5, ry - 5); g.stroke();
+      g.fillStyle = '#fff'; el(-40, -56, 36, 30, -.4); g.fill(); g.globalAlpha = .95; el(46, 60, 17, 15, -.4); g.fill(); g.globalAlpha = .75; el(-4, -92, 12, 8); g.fill(); g.globalAlpha = .6; el(-56, 40, 8, 11); g.fill(); g.restore();
     }
     return c;
   };
@@ -85,9 +89,10 @@
       const skinMat = this.skinMat = CK.toon({ map: CK.tex(CK.skinTone('skin', tone)), tint: 1, deco: CK.tex(drawDeco(), { premultiplyAlpha: false }), blush: tone.blush, shade: tone.shade, line: tone.line, edge: -.12, soft: .03, rim: .3 }); CK.stencil(skinMat, 1); this.decoA = skinMat.u.decoA.value;
       const skin = add('skin', skinMat, { line: .8 }); this.softNormals(skin);
       add('mouth', CK.toon({ map: CK.tex(paint('mouth')), tint: 1, rim: 0, edge: -2, side: THREE.DoubleSide })); add('white', CK.stencil(CK.toon({ map: CK.tex(drawWhite()), tint: 1, rim: 0, edge: -2, side: THREE.DoubleSide }), 1));
-      const iris = CK.tex(CK.drawIris(spec.iris)), line = CK.tex(CK.inked('line', spec.lash, spec.lashMid || spec.lash)), lash = CK.tex(CK.inked('lash', spec.lash, spec.lashMid || spec.lash)), brow = CK.tex(CK.inked('brow', spec.brow, spec.brow)), ex = CK.tex(paint('extra'));
+      const iris = CK.tex(CK.drawIris(spec.iris)), line = CK.tex(CK.inked('line', spec.lash, spec.lashMid || spec.lash, 1.6)), lash = CK.tex(CK.inked('lash', spec.lash, spec.lashMid || spec.lash, 1.5)), brow = CK.tex(CK.inked('brow', spec.brow, spec.brow, 3)), ex = CK.tex(paint('extra'));
       add('iris', CK.layer({ map: iris }), { order: 2 }); add('line', CK.layer({ map: line }), { order: 3 }); add('lash', CK.layer({ map: lash }), { order: 4 }); add('brow', CK.layer({ map: brow }), { order: 5 }); add('extra', CK.layer({ map: ex }), { order: 6 });
-      if (spec.through !== 0) { for (const [k, t] of [['line', line], ['brow', brow]]) add(k, CK.layer({ map: t, push: .035, alpha: spec.through || .45 }), { order: 8 }); }
+      if (spec.through !== 0) { for (const [k, t] of [['line', line], ['brow', brow]]) add(k, CK.layer({ map: t, push: .035, alpha: (spec.through || .45) * (k === 'brow' ? 1.6 : 1) }), { order: 8 }); }
+      this.irisK = spec.iris.scale || 1; this.eyeC = {}; { const ip = this.parts.find(q => q.key === 'iris'); for (const s of ['L', 'R']) { let c = [0, 0], n = 0; for (let i = 0; i < ip.n; i++) if ((ip.base[i * 3] > 0) === (s === 'L')) { c[0] += ip.base[i * 3]; c[1] += ip.base[i * 3 + 1]; n++; } const r = rig.rest[s + '_FaceEye'], b = rig.bones[s + '_FaceEye']; this.eyeC[s] = { d: [c[0] / n - r[0], c[1] / n - r[1]], p: b.position.clone() }; } }
       this.now = Object.assign({}, CK.FACE); this.apply(this.now);
     }
     // 얼굴 그늘이 코와 볼에서 얼룩지지 않도록 법선을 둥글게
@@ -96,7 +101,7 @@
       const v = {}; for (const k in MORPH) { let x = k === 'cross2' ? e.cross : e[k]; if (/^(blink|joy|wide|eye)/.test(k)) x *= 1 - e.cross; v[MORPH[k]] = x; } const sum = e.blinkL + e.joyL; if (sum > 1) { v.EYE_Close_L /= sum; v.EYE_Joy_L /= sum; } const s2 = e.blinkR + e.joyR; if (s2 > 1) { v.EYE_Close_R /= s2; v.EYE_Joy_R /= s2; }
       const sig = Object.values(v).map(x => Math.round(x * 100)).join();
       if (sig !== this.last) { this.last = sig; for (const p of this.parts) { const A = p.g.attributes.position, a = A.array; a.set(p.base); for (const k in v) { const w = v[k], m = p.morph[k]; if (!m || Math.abs(w) < .004) continue; const id = m[0], d = m[1]; for (let i = 0; i < id.length; i++) { const j = id[i] * 3; a[j] += d[i * 3] * w; a[j + 1] += d[i * 3 + 1] * w; a[j + 2] += d[i * 3 + 2] * w; } } A.needsUpdate = true; } }
-      for (const s of ['L', 'R']) { const b = this.rig.bones[s + '_FaceEye']; b.rotation.set(clamp(-e.gazeY, -1, 1) * .14, clamp(e.gazeX, -1, 1) * .24, 0); b.scale.set(e.iris, e.iris, 1); }
+      for (const s of ['L', 'R']) { const b = this.rig.bones[s + '_FaceEye']; b.rotation.set(clamp(-e.gazeY, -1, 1) * .14, clamp(e.gazeX, -1, 1) * .24, 0); const k = e.iris * this.irisK, q = this.eyeC[s]; b.scale.set(k, k, 1); b.position.set(q.p.x + q.d[0] * (1 - k), q.p.y + q.d[1] * (1 - k), q.p.z); }
       this.decoA.set(e.blush, e.hatch, e.gloom);
     }
   };
