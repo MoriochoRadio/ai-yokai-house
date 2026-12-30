@@ -6,27 +6,31 @@
   YH.cellAt = (x, z) => { const i = clamp(Math.floor((x - X0) / CELL), 0, GW - 1), k = clamp(Math.floor((z - Z0) / CELL), 0, GH - 1); return k * GW + i; };
   YH.cellPos = c => [X0 + (c % GW + .5) * CELL, Z0 + (Math.floor(c / GW) + .5) * CELL];
   // 자리: 서 있을 곳과 바라볼 방향
-  YH.SPOT = { stove: { x: -.55, z: -.93, yaw: Math.PI * .97 }, sink: { x: .76, z: -.93, yaw: -Math.PI * .97 }, fridge: { x: -1.58, z: -.55, yaw: -Math.PI * .88 }, plant: { x: 1.62, z: -.72, yaw: Math.PI * .86 }, table: { x: .92, z: .62, yaw: -.10 }, floor: { x: -.35, z: .25, yaw: .25 }, owner: { x: -.42, z: 1.25, yaw: .12 }, counter: { x: .12, z: -.93, yaw: Math.PI * .97 } };
+  YH.SPOT = { stove: { x: -.55, z: -.93, yaw: Math.PI * .97 }, sink: { x: .76, z: -.93, yaw: -Math.PI * .97 }, fridge: { x: -1.58, z: -.55, yaw: -Math.PI * .88 }, plant: { x: 1.62, z: -.72, yaw: Math.PI * .86 }, table: { x: .92, z: .62, yaw: -.10 }, floor: { x: -.35, z: .25, yaw: .25 }, owner: { x: -.42, z: 1.25, yaw: .12 }, counter: { x: .12, z: -.93, yaw: Math.PI * .97 }, shelf: { x: -.02, z: -.93, yaw: Math.PI * 1.02 }, sun: { x: 1.62, z: .02, yaw: -1.05 }, beside: { x: .22, z: 1.42, yaw: -.10 } };
   // 할 줄 아는 일. where 자리, prop 만지는 것의 성질(힘 조절을 배울 때 씀)
   YH.ACTS = [
     { id: 'cook', name: '국 끓이기', where: 'stove', prop: ['food', 'fire'], sec: 5 }, { id: 'stir', name: '국 젓기', where: 'stove', prop: ['food', 'fire'], sec: 4 }, { id: 'off', name: '불 끄기', where: 'stove', prop: ['fire'], sec: 2.4 }, { id: 'serve', name: '상 차리기', where: 'table', prop: ['food', 'dish'], sec: 5.5 },
     { id: 'wash', name: '설거지', where: 'sink', prop: ['water', 'dish'], sec: 5 }, { id: 'mop', name: '바닥 닦기', where: 'floor', prop: ['water'], sec: 5 }, { id: 'water', name: '화분에 물 주기', where: 'plant', prop: ['water', 'living'], sec: 4 }, { id: 'tidy', name: '상 치우기', where: 'table', prop: ['dish'], sec: 4 },
-    { id: 'cool', name: '냉장고 앞에서 쉬기', where: 'fridge', prop: ['self'], sec: 5 }, { id: 'snack', name: '몰래 아이스크림 먹기', where: 'fridge', prop: ['self', 'food'], sec: 4.5 }, { id: 'snowman', name: '눈사람 만들기', where: 'counter', prop: ['play'], sec: 5.5 }, { id: 'owner', name: '주인 옆에 오기', where: 'owner', prop: ['owner'], sec: 4 }
+    { id: 'cool', name: '냉장고 앞에서 쉬기', where: 'fridge', prop: ['self'], sec: 5 }, { id: 'snack', name: '몰래 아이스크림 먹기', where: 'fridge', prop: ['self', 'food'], sec: 4.5 }, { id: 'snowman', name: '눈사람 만들기', where: 'counter', prop: ['play'], sec: 5.5 }, { id: 'owner', name: '주인 옆에 오기', where: 'owner', prop: ['owner'], sec: 4 },
+    // 여기부터는 나비만 하는 일
+    { id: 'dust', name: '선반 먼지 털기', where: 'shelf', prop: ['shelf'], sec: 4 }, { id: 'knock', name: '선반 물건 톡 밀기', where: 'shelf', prop: ['shelf', 'play'], sec: 4 }, { id: 'sun', name: '햇볕에서 졸기', where: 'sun', prop: ['self'], sec: 6 }, { id: 'bat', name: '흔들리는 것 건드리기', where: 'counter', prop: ['play'], sec: 4 }
   ];
   YH.ACT = {}; YH.ACTS.forEach((a, i) => { a.i = i; YH.ACT[a.id] = a; });
-  YH.PROPS = ['food', 'fire', 'water', 'dish', 'living', 'self', 'play', 'owner'];
+  YH.PROPS = ['food', 'fire', 'water', 'dish', 'living', 'self', 'play', 'owner', 'shelf'];
+  // 누가 무슨 일을 할 줄 아는가
+  YH.CAN = { seorin: ['cook', 'stir', 'off', 'serve', 'wash', 'mop', 'water', 'tidy', 'cool', 'snack', 'snowman', 'owner'], nabi: ['tidy', 'mop', 'wash', 'water', 'snack', 'owner', 'dust', 'knock', 'sun', 'bat'] };
   YH.POWER = [{ id: 0, name: '꾹 참고' }, { id: 1, name: '조금만' }, { id: 2, name: '힘껏' }];
 
   YH.House = class {
     constructor(o) { o = o || {}; this.rnd = o.rnd || Math.random; this.day = 0; this.log = []; this.newDay(); }
     newDay() {
-      this.day++; this.t = 0; const r = this.rnd; this.stove = { on: false }; this.pot = { full: 0, temp: 20, cook: 0, ice: 0, over: 0, burnt: 0 }; this.sink = { dirty: 3 + (this.day > 2 ? 1 : 0), clean: 2, ice: 0 }; this.table = { ice: 0, bowls: [] }; this.plant = { water: .25 + r() * .2, ice: 0, grow: this.plant ? this.plant.grow : 0 }; this.cells = Array.from({ length: GW * GH }, () => ({ wet: 0, ice: 0, shard: 0 })); this.snowman = 0; this.pops = 4; this.room = 24; this.count = { broken: 0, served: 0, iced: 0, washed: 0, mopped: 0, watered: 0, over: 0 }; if (this.day > 1) this.wet(r() < .5 ? .7 : -.4, -.2, .7);
+      this.day++; this.t = 0; const r = this.rnd; this.stove = { on: false }; this.pot = { full: 0, temp: 20, cook: 0, ice: 0, over: 0, burnt: 0 }; this.sink = { dirty: 3 + (this.day > 2 ? 1 : 0), clean: 2, ice: 0 }; this.table = { ice: 0, bowls: [] }; this.plant = { water: .25 + r() * .2, ice: 0, grow: this.plant ? this.plant.grow : 0 }; this.cells = Array.from({ length: GW * GH }, () => ({ wet: 0, ice: 0, shard: 0 })); this.snowman = 0; this.dust = Math.min(1, (this.dust || 0) + .55); this.jars = 3; this.pops = 4; this.room = 24; this.count = { broken: 0, served: 0, iced: 0, washed: 0, mopped: 0, watered: 0, dusted: 0, over: 0 }; if (this.day > 1) this.wet(r() < .5 ? .7 : -.4, -.2, .7);
     }
     say(kind, o) { const e = Object.assign({ kind, t: this.t }, o); this.log.push(e); if (this.onEvent) this.onEvent(e); return e; }
     wet(x, z, amt) { const c = YH.cellAt(x, z), q = this.cells[c]; q.wet = clamp(q.wet + amt, 0, 1.4); return c; }
     splash(x, z, amt, n) { for (let i = 0; i < n; i++) this.wet(x + (this.rnd() - .5) * 1.1, z + this.rnd() * .7, amt); }
     // 냉기. power 0..2 를 (x, z)에서 퍼뜨림
-    freeze(x, z, power, src) { let n = 0; for (let c = 0; c < this.cells.length; c++) { const [cx, cz] = YH.cellPos(c), d = Math.hypot(cx - x, cz - z), q = this.cells[c], k = power * Math.max(0, 1 - d / (.45 + power * .42)); if (k > .15 && q.wet > .12) { const m = Math.min(q.wet, k * .9); q.wet -= m; q.ice = clamp(q.ice + m, 0, 1.4); if (m > .1) n++; } } if (n) this.say('iceFloor', { n, src }); return n; }
+    freeze(x, z, power, src) { let n = 0; for (let c = 0; c < this.cells.length; c++) { const [cx, cz] = YH.cellPos(c), d = Math.hypot(cx - x, cz - z), q = this.cells[c], k = power * Math.max(0, 1 - d / (.45 + power * .42)); if (k > .15 && q.wet > .12) { const m = Math.min(q.wet, k * .9); q.wet -= m; q.ice = clamp(q.ice + m, 0, 1.4); if (m > .1) n++; } } if (n) this.say('iceFloor', { n, src, x, z }); return n; }
     drop(x, z, soup) { this.count.broken++; const c = YH.cellAt(x, z); this.cells[c].shard = 1; if (soup) this.splash(x, z, .5, 3); this.say('broke', { x, z, soup: !!soup }); }
     // 시간이 흐르며 저절로 일어나는 일
     step(dt) {
@@ -58,10 +62,28 @@
       if (leak > .5 && !/^(cool|owner)$/.test(id)) { this.freeze(sp.x, sp.z, leak, 'leak'); }
       this.last = { id, p, c, good, bad, ev }; return this.last;
     }
+    // 나비가 일을 마쳤을 때. 힘은 살금살금(0), 대충(1), 우당탕(2). 얼리지는 않지만 우당탕이면 떨어지고 쏟아집니다
+    paw(id, p) {
+      const S = this.sink, T = this.table, sp = YH.SPOT[YH.ACT[id].where], ev = [], say = (k, o) => ev.push(this.say(k, Object.assign({ act: id, who: 'nabi' }, o))); let good = 0, bad = 0; const c = p, r = this.rnd;
+      switch (id) {
+        case 'tidy': if (!T.bowls.length) { say('nothing'); break; } { const eaten = T.bowls.filter(b => b.old).length, n = T.bowls.length; if (T.ice > .4 || c === 2 && r() < .75 || c === 1 && r() < .2) { this.drop(.3, .75, true); S.dirty += Math.max(0, n - 1); T.bowls = []; bad = 1; } else { S.dirty += n; T.bowls = []; good = eaten ? 1 : -.4; say(eaten ? 'tidied' : 'tookAway'); } } break;
+        case 'mop': { let w = 0, sh = 0, ic = 0; for (const q of this.cells) { w += q.wet; sh += q.shard; ic += q.ice; } if (c === 2) { this.splash(sp.x, sp.z, .35, 5); bad = .7; say('splashed'); } else { for (const q of this.cells) { q.wet *= c ? .45 : 0; if (!c) q.shard = 0; } if (w > .25 || sh) { good = 1; this.count.mopped++; say('mopped'); } else say(ic > .5 ? 'iceStays' : 'nothing'); } } break;
+        case 'wash': if (!S.dirty) { say('nothing'); break; } if (S.ice > .35) { bad = .2; say('sinkStuck'); break; } if (c === 2) { S.dirty--; this.drop(sp.x + .3, -.2); this.splash(sp.x, -.4, .4, 3); bad = 1; } else { const n = Math.min(S.dirty, c ? 1 : 2); S.dirty -= n; S.clean += n; this.count.washed += n; good = 1; say('washed', { n }); } break;
+        case 'water': { const dry = this.plant.water < .5; if (c === 2) { this.plant.water += .3; this.splash(sp.x, -.5, .4, 3); bad = .7; say('splashed'); } else { this.plant.water += .45; if (dry) { good = 1; this.plant.grow += .12; this.count.watered++; say('watered'); } else { bad = .3; say('overWater'); this.wet(sp.x, -.5, .4); } } } break;
+        case 'dust': if (c === 2) { this.dust = Math.max(0, this.dust - .3); if (this.jars > 0) { this.jars--; this.drop(sp.x + .1, -.55); bad = 1; } say('achoo'); } else if (this.dust > .3) { this.dust = c ? this.dust * .4 : 0; good = 1; this.count.dusted++; say('dusted'); } else say('nothing'); break;
+        case 'knock': if (this.jars > 0) { this.jars--; this.drop(sp.x - .2, -.5); bad = 1; say('catKnock'); } else say('nothing'); break;
+        case 'sun': say('catSun'); break;
+        case 'bat': if (this.snowman > .15) { this.snowman = Math.max(0, this.snowman - .35 - c * .25); bad = .5; say('catBat'); } else say('catDangle'); break;
+        case 'snack': if (this.pops > 0) { this.pops--; bad = .3; say('sneaked'); } else say('noPop'); break;
+        case 'owner': say('cameNear'); break;
+      }
+      this.lastCat = { id, p, c, good, bad, ev }; return this.lastCat;
+    }
+    iceAt(x, z) { return this.cells[YH.cellAt(x, z)].ice; }
     wetSum() { let w = 0; for (const q of this.cells) w += q.wet; return w; } iceSum() { let w = 0; for (const q of this.cells) w += q.ice; return w; } shards() { let w = 0; for (const q of this.cells) w += q.shard; return w; }
     // 주인이 먹음: 상에 놓인 국을 비웁니다
     eat() { const b = this.table.bowls.find(x => !x.old); if (b) b.old = true; return b; }
     // 오늘 부엌이 얼마나 잘 굴러갔나 (0~100)
-    score() { const c = this.count; return Math.round(clamp(Math.min(2, c.served) * 22 + Math.min(1, c.washed / 3) * 18 + (this.wetSum() + this.iceSum() < 1 ? 14 : 0) + (this.shards() ? 0 : 8) + (c.watered ? 16 : 0) - c.broken * 5 - c.over * 3, 0, 100)); }
+    score() { const c = this.count; return Math.round(clamp(Math.min(2, c.served) * 22 + Math.min(1, c.washed / 3) * 18 + (this.wetSum() + this.iceSum() < 1 ? 14 : 0) + (this.shards() ? 0 : 8) + (c.watered ? 16 : 0) + (c.dusted ? 8 : 0) - c.broken * 5 - c.over * 3, 0, 100)); }
   };
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -28,6 +28,8 @@
     cheeks: Object.assign(both([[.088, 1.475, .110], [-.12, 1, -.25], [-1, .05, -.25], [1, -1, .1]]), { curlL: .15, curlR: .15, head: [.10, 0, 0] }),
     flail: Object.assign(both([[.36, 1.40, .20], [.7, .7, .2], [0, -.4, 1], [.5, -1, -.2]]), { curlL: .02, curlR: .02 }),
     carry: Object.assign(both([[.125, 1.14, .30], [-.25, .1, 1], [-1, .1, 0], [1, -.6, -.3]]), { curlL: .45, curlR: .45 }),
+    // 쪼그려 앉아 두 손으로 턱을 괴고 조는 자세
+    nap: Object.assign(both([[.075, .93, .30], [-.10, .95, -.15], [-1, .05, -.25], [1, -1, .1]]), { curlL: .5, curlR: .5, chest: [.30, 0, 0], head: [.16, 0, .10], hip: [-.47, -.10, .10] }),
     droop: Object.assign(both([[.15, .85, .17], [-.05, -1, .1], [-1, 0, .1], [.3, 0, -1]]), { curlL: .3, curlR: .3, chest: [.20, 0, 0], head: [.26, 0, 0] })
   };
   const KEYS = ['px', 'pz', 'yaw', 'hx', 'hy', 'hz', 'hrx', 'hry', 'hrz', 'cx', 'cy', 'cz', 'nx', 'ny', 'nz', 'cl', 'cr', 'shl', 'shr', 'tuck']; for (const s of ['L', 'R']) for (const k of ['p', 'f', 'q', 'e']) for (let i = 0; i < 3; i++) KEYS.push(s + k + i);
@@ -41,7 +43,7 @@
       const g = this.goal, t = this.t, P = CK.POSES[this.pose] || CK.POSES.rest, br = Math.sin(t * 1.75), sw = Math.sin(t * .62), sw2 = Math.sin(t * .37 + 1);
       const set = (s, h) => { const c = s === 'L' ? 1 : -1; ['p', 'f', 'q', 'e'].forEach((k, n) => { for (let i = 0; i < 3; i++) g[s + k + i] = h[n][i]; }); };
       set('L', P.L); set('R', P.R); g.cl = P.curlL == null ? .28 : P.curlL; g.cr = P.curlR == null ? .28 : P.curlR; const c = P.chest || [0, 0, 0], h = P.head || [0, 0, 0];
-      g.hx = sw * .011; g.hy = -.004 + br * .0015; g.hz = 0; g.hrx = 0; g.hry = sw2 * .03; g.hrz = -sw * .022; g.cx = c[0] + .012 * br + .02; g.cy = c[1] - sw2 * .03; g.cz = c[2] + sw * .022; g.nx = h[0] + .02 * Math.sin(t * .9); g.ny = h[1] + .03 * sw2; g.nz = h[2] + .025 * Math.sin(t * .5 + 2); g.shl = g.shr = br * .012; g.tuck = 0;
+      g.hx = sw * .011; g.hy = -.004 + br * .0015; g.hz = 0; g.hrx = 0; g.hry = sw2 * .03; g.hrz = -sw * .022; g.cx = c[0] + .012 * br + .02; g.cy = c[1] - sw2 * .03; g.cz = c[2] + sw * .022; g.nx = h[0] + .02 * Math.sin(t * .9); g.ny = h[1] + .03 * sw2; g.nz = h[2] + .025 * Math.sin(t * .5 + 2); g.shl = g.shr = br * .012; g.tuck = 0; if (P.hip) { g.hy += P.hip[0]; g.hz += P.hip[1] || 0; g.hrx += P.hip[2] || 0; }
       for (const s of ['L', 'R']) g[s + 'p1'] += br * .004;
       // 걷기
       const v = this.speed, w = clamp(v / .8, 0, 1.6); if (w > .02) { const a = Math.sin(this.phase), b = Math.sin(this.phase * 2); g.hy += -.012 * w + b * .010 * w; g.hx += a * .012 * w; g.hrz += a * .03 * w; g.hry += Math.cos(this.phase) * .07 * w; g.cy -= Math.cos(this.phase) * .10 * w; g.cx += .04 * w; g.nz -= a * .02 * w; if (this.pose === 'rest') { g.Lp2 += -Math.cos(this.phase) * .11 * w; g.Rp2 += Math.cos(this.phase) * .11 * w; g.Lp1 += .02 * w; g.Rp1 += .02 * w; } }

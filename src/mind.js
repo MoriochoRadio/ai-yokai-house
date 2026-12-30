@@ -4,7 +4,7 @@
   'use strict';
   const YH = root.YH, clamp = (x, a, b) => x < a ? a : x > b ? b : x, NA = YH.ACTS.length;
   // 그녀가 보는 상황. 사람이 읽을 수 있는 여덟 가지뿐입니다
-  YH.CTX = [['늘', () => 1], ['국이 덜 됐을 때', h => h.pot.full > .15 && h.pot.cook < 1 ? 1 : 0], ['국이 다 됐을 때', h => h.pot.full > .15 && h.pot.cook >= 1 ? 1 : 0], ['국이 넘치려 할 때', h => h.pot.over > .35 ? 1 : 0], ['설거지가 쌓였을 때', h => h.sink.dirty >= 2 ? 1 : 0], ['바닥이 젖었을 때', h => h.wetSum() > .6 ? 1 : 0], ['화분이 말랐을 때', h => h.plant.water < .45 ? 1 : 0], ['상에 빈 그릇이 있을 때', h => h.table.bowls.some(b => b.old) ? 1 : 0], ['몸이 더울 때', (h, s) => s.heat > .6 ? 1 : 0]];
+  YH.CTX = [['늘', () => 1], ['국이 덜 됐을 때', h => h.pot.full > .15 && h.pot.cook < 1 ? 1 : 0], ['국이 다 됐을 때', h => h.pot.full > .15 && h.pot.cook >= 1 ? 1 : 0], ['국이 넘치려 할 때', h => h.pot.over > .35 ? 1 : 0], ['설거지가 쌓였을 때', h => h.sink.dirty >= 2 ? 1 : 0], ['바닥이 젖었을 때', h => h.wetSum() > .6 ? 1 : 0], ['화분이 말랐을 때', h => h.plant.water < .45 ? 1 : 0], ['상에 빈 그릇이 있을 때', h => h.table.bowls.some(b => b.old) ? 1 : 0], ['몸이 더울 때', (h, s) => s.heat > .6 ? 1 : 0], ['선반에 먼지가 쌓였을 때', h => h.dust > .4 ? 1 : 0]];
   const NC = YH.CTX.length, NP = YH.PROPS.length, D = NA * NC + 3 * NP + 3; YH.DIM = D;
   const F1 = NA * NC;
   YH.context = (h, s) => YH.CTX.map(c => c[1](h, s));
@@ -38,17 +38,17 @@
     blame() { const lo = this.t - 4, hi = this.t - .2, w = []; let sum = 0; for (const r of this.recent) { const a = Math.max(r.t0, lo), b = Math.min(r.t1 == null ? hi : r.t1 + .6, hi), k = Math.max(0, b - a) * (r.t1 == null ? 1 : 1.25); w.push(k); sum += k; } return sum > .05 ? w.map(x => x / sum) : w.map((_, i) => i === w.length - 1 ? 1 : 0); }
     feedback(y, o) { const w = this.blame(), hit = []; this.recent.forEach((r, i) => { if (w[i] > .05) { const before = this.mean(r.f); this.learn(r.f, y, w[i] * (o && o.w || 1)); hit.push({ a: r.a, p: r.p, ctx: r.ctx, w: w[i], before, after: this.mean(r.f) }); } }); if (y > 0) this.praise++; else this.scold++; for (const h of hit) this.book.push({ t: this.t, y, a: h.a, p: h.p, ctx: h.ctx, w: h.w, before: h.before, after: h.after }); return hit; }
     // 일을 시작하기 전에 '그거 하려고?'에 답해 준 경우: 그 생각 하나에만 붙음
-    hint(ctx, a, p, y) { const f = feat(ctx, a, p), b = this.mean(f); this.learn(f, y, .8); this.book.push({ t: this.t, y, a, p, ctx, w: 1, before: b, after: this.mean(f), hint: 1 }); }
+    hint(ctx, a, p, y, ear) { const f = feat(ctx, a, p), b = this.mean(f); this.learn(f, y, .8 * (ear || 1)); this.book.push({ t: this.t, y, a, p, ctx, w: 1, before: b, after: this.mean(f), hint: 1 }); }
     // 시범: 이 상황에서 이 일을, 힘은 빼고. 다른 일은 조금 덜 좋아 보이게 됩니다
     show(ctx, a, p) { this.learn(feat(ctx, a, p || 0), 1, 1.1); this.book.push({ t: this.t, y: 1, a, p: p || 0, ctx, w: 1, before: 0, after: this.mean(feat(ctx, a, p || 0)), shown: 1 }); }
     // 겉으로 보여 주는 마음: 이 상황에서 이 일을 할 확률(어림)
-    chances(ctx, n) { const c = new Float64Array(NA), pw = new Float64Array(3), keep = this.rnd; for (let i = 0; i < (n || 200); i++) { const b = this.choose(ctx); c[b.a]++; pw[b.p]++; } for (let i = 0; i < NA; i++) c[i] /= n || 200; for (let i = 0; i < 3; i++) pw[i] /= n || 200; return { act: c, pow: pw }; }
-    save() { return { m: Array.from(this.m, x => +x.toFixed(5)), S: Array.from(this.S, x => +x.toPrecision(5)), n: this.n, praise: this.praise, scold: this.scold }; }
-    load(q) { if (!q || !q.m || q.m.length !== D || q.S.length !== D * D) return false; this.m.set(q.m); this.S.set(q.S); this.n = q.n; this.praise = q.praise; this.scold = q.scold; return true; }
+    chances(ctx, n, allow) { const c = new Float64Array(NA), pw = new Float64Array(3), keep = this.rnd; for (let i = 0; i < (n || 200); i++) { const b = this.choose(ctx, allow); c[b.a]++; pw[b.p]++; } for (let i = 0; i < NA; i++) c[i] /= n || 200; for (let i = 0; i < 3; i++) pw[i] /= n || 200; return { act: c, pow: pw }; }
+    save() { const U = []; for (let i = 0; i < D; i++) for (let j = 0; j <= i; j++) U.push(+this.S[i * D + j].toPrecision(4)); return { m: Array.from(this.m, x => +x.toFixed(5)), S: U, n: this.n, praise: this.praise, scold: this.scold }; }
+    load(q) { if (!q || !q.m || q.m.length !== D || q.S.length !== D * (D + 1) / 2) return false; this.m.set(q.m); for (let i = 0, k = 0; i < D; i++) for (let j = 0; j <= i; j++) this.S[i * D + j] = this.S[j * D + i] = q.S[k++]; this.n = q.n; this.praise = q.praise; this.scold = q.scold; return true; }
   };
   // 타고난 마음. 서린: 힘껏 하는 버릇, 놀기와 간식을 좋아하고, 더우면 냉장고로 갑니다
   YH.NATURE = {
     seorin: (a, p, ctx) => { const id = YH.ACTS[a].id; let v = [-.35, 0, .28][p]; if (id === 'snack') v += .18; if (id === 'snowman') v += .12; if (id === 'cool') v += ctx[8] ? .75 : -.25; if (id === 'owner') v += .05; return v; },
-    nabi: (a, p, ctx) => { const id = YH.ACTS[a].id; let v = p ? -.2 * p : 0; if (id === 'snack') v += .35; if (id === 'cool') v += .2; if (id === 'owner') v += .22; if (id === 'wash' || id === 'mop') v -= .3; return v; }
+    nabi: (a, p, ctx) => { const id = YH.ACTS[a].id; let v = [-.10, .10, .12][p]; if (id === 'snack') v += .35; if (id === 'owner') v += .22; if (id === 'wash') v -= .45; if (id === 'mop') v -= .25; if (id === 'knock') v += .30; if (id === 'sun') v += .30; if (id === 'bat') v += ctx.toy ? .4 : .12; return v; }
   };
 })(typeof self !== 'undefined' ? self : globalThis);

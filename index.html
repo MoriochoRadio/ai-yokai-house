@@ -29,12 +29,14 @@
   </nav>
 </div>
 
-<div id="think" hidden><b></b><span></span></div>
+<div id="think" class="think" hidden><b></b><span></span></div>
+<div id="think2" class="think" hidden><b></b><span></span></div>
 <div id="credit" aria-live="polite"></div>
 <div id="tip" role="status" hidden><p></p><button>알겠어요</button></div>
 <div id="say" aria-live="polite" hidden><b></b><p></p></div>
 
 <div id="teach" hidden>
+  <div id="who" role="group" aria-label="누구에게 말할까요" hidden><button data-who="seorin" aria-pressed="true">서린에게</button><button data-who="nabi" aria-pressed="false">나비에게</button></div>
   <button data-t="praise"><b>칭찬</b><kbd>1</kbd></button>
   <button data-t="scold"><b>꾸중</b><kbd>2</kbd></button>
   <button data-t="show"><b>시범</b><small id="n-show">3번 남음</small><kbd>3</kbd></button>
@@ -59,7 +61,7 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="kit/mesh.js"></script><script src="kit/toon.js"></script><script src="kit/base-data.js"></script><script src="kit/body.js"></script><script src="kit/hair.js"></script><script src="kit/outfit.js"></script><script src="kit/person.js"></script><script src="kit/motion.js"></script>
-<script src="heroines/seorin.js"></script>
+<script src="heroines/seorin.js"></script><script src="heroines/nabi.js"></script>
 <script src="src/house.js"></script><script src="src/mind.js"></script><script src="src/lines.js"></script><script src="src/kitchen.js"></script><script src="src/play.js"></script><script src="src/sound.js"></script><script src="src/app.js"></script>
 </body>
 </html>

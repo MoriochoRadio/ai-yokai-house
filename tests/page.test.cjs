@@ -21,3 +21,10 @@ test('시범을 고르면 그 일을 하고 횟수가 준다', async () => {
   const p = await open('?nogl&seed=3'); p.click('#go'); p.step(14, () => { if (!p.$('#tip').hidden) p.click('#tip button'); }); p.key('3'); assert.equal(p.$('#demo').hidden, false); const b = [...p.d.querySelectorAll('#demo-list button')].find(x => x.textContent === '바닥 닦기'); b.click(); assert.match(p.$('#n-show').textContent, /2번/);
   let did = false; p.step(60, () => { if (!p.$('#tip').hidden) p.click('#tip button'); if (p.w.YH.game.now && p.w.YH.game.now.id === 'mop' && p.w.YH.game.now.p === 0) did = true; return !did; }); assert.ok(did); assert.deepEqual(p.errors, []); p.close();
 });
+
+test('나비가 오면 고를 수 있고, 둘이 함께 하루를 보낸다', async () => {
+  const p = await open('?nogl&seed=11&day=3'); p.click('#go'); const G = () => p.w.YH.game, seen = {}, kinds = new Set(); p.step(2); assert.ok(G().cat, '나비가 오지 않음'); assert.equal(p.$('#who').hidden, false);
+  let n = 0; const live = () => { if (!p.$('#tip').hidden) p.click('#tip button'); const L = G().h.last, C = G().h.lastCat; if (L && L !== seen.L && !G().now) { seen.L = L; G().pick('seorin'); p.key(L.bad > .4 ? '2' : '1'); } if (C && C !== seen.C && !G().cat.now) { seen.C = C; kinds.add(C.id); G().pick('nabi'); p.key(C.bad > .4 ? '2' : '1'); n++; } return p.d.body.dataset.mode !== 'night'; };
+  assert.equal(p.step(1200, live), false); assert.ok(n > 5 && kinds.size > 3, `나비가 한 일 ${[...kinds]}`); assert.ok(G().cat.mind.n > 3); assert.match(p.$('#night-lines').textContent, /나비의 메모/); assert.ok(G().cat.mind.book.every(b => p.w.YH.CAN.nabi.includes(p.w.YH.ACTS[b.a].id))); p.click('#night-mind'); p.click('[data-whose="nabi"]'); assert.match(p.$('#sheet-body').textContent, /우당탕/); assert.doesNotMatch(p.$('#sheet-body').textContent, /undefined|NaN/); p.click('#close');
+  const saved = p.storage(); assert.deepEqual(p.errors, []); p.close(); const q = await open('?nogl', saved); assert.ok(q.w.YH.game.cat); q.click('#go'); q.step(5); assert.deepEqual(q.errors, []); q.close();
+});
