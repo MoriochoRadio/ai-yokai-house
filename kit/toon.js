@@ -284,6 +284,7 @@
     const add = m => CK.mesh(geo, m, skel, parent);
     const a = add(mat),
       b = noLine ? null : add(mat.outline());
+    if (b) b.userData.line = true;
     return { mesh: a, line: b };
   };
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -627,6 +627,14 @@
     mode('photo');
   }
 
+  // 삼각형이 많은 외곽선(주로 머리카락)을 끕니다. 새로 온 사람에게도 걸리게 이따금 다시 부릅니다
+  let liteT = 0;
+  function lite() {
+    scene.traverse(o => {
+      if (o.userData.line && o.geometry.index && o.geometry.index.count > 18000) o.visible = false;
+    });
+  }
+
   function frame(ms) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (ms - last) / 1000 || 0.016);
@@ -661,13 +669,17 @@
         snap(shotAt.k);
         shotAt = null;
       } // 느린 기기에서는 그림을 조금 작게
-      if (++frames > 40 && !slow && !q.has('dpr')) {
+      // 1단계는 해상도, 그래도 느리면 2단계로 잔 외곽선을 뺍니다
+      if (++frames > 40 && slow < 2 && !q.has('dpr')) {
         frame.avg = (frame.avg || 16) * 0.97 + dt * 1000 * 0.03;
         if (frames > 160 && frame.avg > 27) {
-          slow = 1;
+          slow++;
+          frames = 0;
+          frame.avg = 16;
           size();
         }
       }
+      if (slow > 1 && ++liteT % 60 === 1) lite();
     }
   }
 
