@@ -145,16 +145,16 @@
         } else p.temp = clamp(p.temp + heat * dt - (p.temp - to) * 0.01 * dt, -10, 103);
         if (p.temp > 82) p.cook += dt * (this.stove.on ? 0.04 : 0.004);
         if (this.stove.on && p.temp > 97) {
-          p.over += dt * 0.085;
+          p.over += dt * 0.055;
           if (p.over > 1) {
-            p.over = 0.2;
+            p.over = 0.05;
             p.full = Math.max(0.1, p.full - 0.16);
             this.count.over++;
             this.splash(YH.SPOT.stove.x, -0.6, 0.5, 4);
             this.say('boilOver');
           }
         } else p.over = Math.max(0, p.over - dt * 0.2);
-        if (p.cook > 1.9 && !p.burnt) {
+        if (p.cook > 3 && !p.burnt) {
           p.burnt = 1;
           this.say('burnt');
         }

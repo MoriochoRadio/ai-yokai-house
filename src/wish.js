@@ -20,10 +20,10 @@
     { id: 'wash', text: '그릇 네 개 닦기', now: g => c(g).washed + ' / 4', ok: g => c(g).washed >= 4 },
     {
       id: 'calm',
-      text: '국 안 넘치게',
-      now: g => (n(g, 'boilOver') ? '넘쳤어요' : '지키는 중'),
-      ok: g => !n(g, 'boilOver'),
-      bad: g => n(g, 'boilOver') > 0
+      text: '국은 두 번까지만 넘치기',
+      now: g => n(g, 'boilOver') + '번',
+      ok: g => n(g, 'boilOver') <= 2,
+      bad: g => n(g, 'boilOver') > 2
     },
     { id: 'words', day: 5, text: '말은 여덟 번만', now: g => words(g) + ' / 8', ok: g => words(g) <= 8, bad: g => words(g) > 8 },
     {

@@ -119,7 +119,7 @@
       b.hidden = false;
       b.classList.remove('doing');
       b.dataset.p = i.p;
-      b.querySelector('b').textContent = i.demo ? '이렇게 하는 거구나' : YH.THINK[YH.ACTS[i.a].id] + (i.sure < 0.45 && !n ? '…?' : '');
+      b.querySelector('b').textContent = i.demo ? '이렇게 하는 거구나' : YH.THINK[YH.ACTS[i.a].id] + (i.sure < 0.35 && !n ? '…?' : '');
       b.querySelector('span').textContent = how(who, i.demo ? 0 : i.p);
     },
     credit(hit, y, hint, R) {
@@ -322,7 +322,7 @@
               .sort((x, y) => y.mu + M.nature(y.a, y.p, []) - (x.mu + M.nature(x.a, x.p, []))),
             b = s[0],
             w = s.slice().sort((x, y) => x.mu - y.mu)[0];
-          const k = b.sd < 0.3 ? '여러 번 겪어 봤어요' : b.sd < 0.45 ? '몇 번 겪어 봤어요' : '거의 짐작이에요';
+          const k = b.sure > 0.5 ? '여러 번 겪어 봤어요' : b.sure > 0.25 ? '몇 번 겪어 봤어요' : '거의 짐작이에요';
           return `<div>${YH.CTX[i][0]}</div><div>${YH.ACTS[b.a].name}, ${HW(b.p)} <small>${k}</small>${w.mu < -0.25 ? `<br><small>혼날 것 같은 일: ${YH.ACTS[w.a].name}</small>` : ''}</div>`;
         }).join('');
       const PN = { food: '음식', fire: '불', water: '물', dish: '그릇', living: '화분', ...(nb ? { shelf: '선반' } : {}) },

@@ -277,9 +277,17 @@
     say(k, o) {
       const L = this.SAY[k];
       if (!L) return;
-      let t = pick(L, this.rnd);
-      if (L.length > 1 && t === this.lastLine) t = L[(L.indexOf(t) + 1) % L.length];
-      this.lastLine = t;
+      // 주머니에서 하나씩 꺼내 다 쓰면 다시 섞습니다. 같은 말이 잇달아 나오지 않게
+      const B = (this.bag = Object.prototype.hasOwnProperty.call(this, 'bag') ? this.bag : {});
+      if (!B[k] || !B[k].length) {
+        B[k] = L.map((_, i) => i);
+        for (let i = B[k].length - 1; i > 0; i--) {
+          const j = Math.floor(this.rnd() * (i + 1));
+          [B[k][i], B[k][j]] = [B[k][j], B[k][i]];
+        }
+        if (L.length > 1 && L[B[k][B[k].length - 1]] === this.lastLine) B[k].unshift(B[k].pop());
+      }
+      const t = (this.lastLine = L[B[k].pop()]);
       this.A.m.talk = Math.min(2.4, 0.5 + t.length * 0.055);
       this.ui.speak(t, Object.assign({ who: this.who, sec: 2.2 + t.length * 0.07 }, o));
     }
@@ -349,7 +357,10 @@
       this.pendingReact = null;
       this.A.m.play(R[0], { big: 1 });
       this.A.m.flash(R[1], 1.8);
-      this.say(kind);
+      // 같은 일이 금방 또 일어나면 놀라기만 합니다
+      const W = (this.told = this.told || {});
+      if (!(this.t < W[kind])) this.say(kind);
+      W[kind] = this.t + 45;
       this.focus('room', 1.6);
     }
     sfx(n, v) {
@@ -414,13 +425,10 @@
         m.play('proud');
         yield 3.6;
       } else {
-        this.say2(
-          pick(
-            [['좋은 아침이에요. 이슬 대신 서리예요.'], ['오늘은 아무것도 안 얼릴 거예요. 아마도요.'], ['어제보다 나아질 예정이에요.']],
-            this.rnd
-          )[0]
-        );
-        yield 1.6;
+        const y = this.recall();
+        if (y) this.say2(y);
+        else this.say('morning');
+        yield y ? 2.6 : 1.6;
       }
       while (this.slot < YH.SLOTS) {
         yield* this.turn();
@@ -434,7 +442,8 @@
       yield A.go(YH.SPOT.owner);
       this.focus('close', 3);
       m.play('bow');
-      this.say2('오늘도 부엌은… 대체로 무사해요.');
+      const sc = this.h.score();
+      this.say(sc >= 55 ? 'goodDay' : sc >= 20 ? 'okDay' : 'badDay');
       yield 2.6;
       this.endDay();
     }
@@ -482,6 +491,15 @@
       this.ui.tip('cat');
       c.wait = 1;
     }
+    // 어제 일기에서 가장 크게 배운 것을 아침에 꺼냅니다
+    recall() {
+      const d = (this.diaries || [])[this.diaries ? this.diaries.length - 1 : 0],
+        x = d && d.learnt[0];
+      if (!x || !x.n || this.rnd() < 0.35) return '';
+      return x.up
+        ? pick([`어제 배운 거 안 잊었어요. ${x.n}, ${['살살', '조금만 차갑게', '힘껏'][x.p]}. 맞죠?`, `꿈에서도 연습했어요. ${x.n}요.`], this.rnd)
+        : pick([`${x.n}, 오늘은 안 할게요. …안 하고 싶어요. 아마도요.`, `어제 혼난 거 기억해요. ${x.n}. 네, 네.`], this.rnd);
+    }
     // 한 번의 차례: 고르기 → 망설임 → 하기 → 결과 → 반응 기다리기
     *turn() {
       const A = this.A,
@@ -504,12 +522,21 @@
           this.intent.demo = 1;
           break;
         }
-        const unsure = c.sure < 0.45;
+        const unsure = c.sure < 0.35;
         if (unsure && this.rnd() < 0.5) {
           m.look = this.camP.clone();
           if (this.rnd() < 0.3) this.say('unsure');
           m.flash('curious', 1.4);
         } else m.look = V3(sp.x, 1.1, sp.z - 0.5);
+        // 배운 값이 말로 새어 나옵니다: 좋아할 줄 알고 하거나, 혼날 줄 알면서 하거나
+        if (!unsure && !tries && this.t > (this.hintAt || 0) && this.rnd() < 0.45) {
+          const k = c.mu > 0.6 ? 'known' : c.mu < -0.25 ? 'sly' : '';
+          if (k) {
+            this.hintAt = this.t + 25;
+            this.say(k);
+            if (k === 'sly') m.flash('oops', 1.4);
+          }
+        }
         if (this.rnd() < 0.5) m.play(unsure ? 'tilt' : 'nod');
         let T = (unsure ? 2.6 : 2.0) * (this.h.day === 1 ? 1.25 : 1);
         if (this.solo) T = 0.9;
@@ -1217,7 +1244,7 @@
             const f = YH.feat(ctx, A.i, p),
               mu = this.mind.mean(f),
               sd = Math.sqrt(this.mind.variance(f));
-            if (!b || mu > b.mu) b = { a: A.i, p, mu, sd };
+            if (!b || mu > b.mu) b = { a: A.i, p, mu, sd, sure: this.mind.certain(f) };
           }
           row.push(b);
         }
@@ -1563,16 +1590,21 @@
       c = T.count,
       r = g.rnd,
       A = YH.ACTS,
-      sure = b => (b.sd < 0.28 ? '확실하다.' : b.sd < 0.42 ? '아마 그렇다.' : '아직 잘 모르겠다.');
+      sure = b => (b.sure > 0.5 ? '확실하다.' : b.sure > 0.3 ? '아마 그렇다.' : '아직 잘 모르겠다.');
+    const D = T.day;
     L.push(
       pick(
         [
-          ['하숙 ' + T.day + '일째. 눈은 안 왔다. 부엌에는 왔다.'],
-          [T.day + '일째 밤. 냉장고 돌아가는 소리가 자장가 같다.'],
-          ['하숙 ' + T.day + '일째. 인간의 부엌은 아직 뜨겁다.']
+          `하숙 ${D}일째. 눈은 안 왔다. 부엌에는 왔다.`,
+          `${D}일째 밤. 냉장고 돌아가는 소리가 자장가 같다.`,
+          `하숙 ${D}일째. 인간의 부엌은 아직 뜨겁다.`,
+          `${D}일째. 앞치마에 손을 닦았더니 앞치마가 섰다.`,
+          `하숙 ${D}일째. 주인이 웃는 횟수를 세다가 까먹었다.`,
+          `${D}일째 밤. 김서방에게 오늘 일을 다 말했다. 녹으면서 들어 주었다.`,
+          `하숙 ${D}일째. 냄비와 눈이 마주쳤다. 내가 먼저 피했다.`
         ],
         r
-      )[0]
+      )
     );
     if (c.served) L.push('따뜻한 국을 ' + c.served + '그릇이나 냈다. 내가. 이 손으로.');
     else if (c.iced) L.push('국을 냈는데 숟가락이 안 들어갔다. 주인은 웃었다. 웃은 거 맞겠지.');
@@ -1598,12 +1630,22 @@
         w = x.ci ? YH.CTX[x.ci][0] + ' ' : '',
         hw = ['살살 ', '조금 차갑게 ', '힘껏 얼려 가며 '][x.b.p];
       const up = x.d > 0;
-      T.learnt.push({ up, text: up ? `${w}${hw}${n}. 주인이 좋아한다. ${sure(x.b)}` : `${w}${n}, 주인이 싫어한다. ${sure(x.b)}` });
+      T.learnt.push({ up, n, p: x.b.p, text: up ? `${w}${hw}${n}. 주인이 좋아한다. ${sure(x.b)}` : `${w}${n}, 주인이 싫어한다. ${sure(x.b)}` });
     }
     if (g.solo) L.push('주인이 하루 종일 보기만 했다. 떨리지 않았다. 바닥이 조금 언 건 우연이다.');
     else if (!T.fb) L.push('주인은 오늘 아무 말이 없었다. 나는 하고 싶은 걸 했다.');
     else if (T.scold > T.praise * 2 && T.scold > 3) L.push('많이 혼났다. 뭘 하면 안 되는지는 알겠는데, 뭘 하면 되는지는 모르겠다.');
     else if (T.praise > 6 && T.scold < 2) L.push('칭찬을 ' + T.praise + '번 받았다. 세어 본 건 아니다. 세어졌다.');
+    if (T.wish)
+      L.push(
+        T.wish.ok
+          ? `쪽지에 적힌 ‘${T.wish.text}’를 해냈다. 도장이 ${T.wish.stamps}개다. 세상에서 제일 예쁜 도장이다.`
+          : pick([`‘${T.wish.text}’는 못 지켰다. 쪽지를 뒤집어 놓았다.`, `‘${T.wish.text}’. 내일의 나에게 맡긴다.`], r)
+      );
+    if (T.ev.envy)
+      L.push(
+        g.album.envy && T.ev.envy > 1 ? '오늘은 샘이 났다. 부엌이 추웠던 건 그것과 상관없다.' : '주인은 손이 둘인데 왜 한 번에 한 사람만 쓰다듬을까.'
+      );
     if (g.s.habit > 0.5) L.push('요즘은 칭찬을 들어도 덜 언다. 조금 아쉽다.');
     if (T.day >= YH.CAT_DAY && g.cat) {
       const c = T.count,

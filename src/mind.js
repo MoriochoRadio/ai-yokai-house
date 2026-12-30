@@ -83,6 +83,12 @@
       for (let i = 0; i < f.ix.length; i++) for (let j = 0; j < f.ix.length; j++) s += f.v[i] * f.v[j] * this.S[f.ix[i] * D + f.ix[j]];
       return Math.max(0, s);
     }
+    // 얼마나 겪어 봤나: 처음의 불확실함 가운데 배우면서 사라진 몫 (0 처음, 1 확실)
+    certain(f) {
+      let p = 0;
+      for (const i of f.ix) p += this.prior[i];
+      return clamp(1 - this.variance(f) / p, 0, 1);
+    }
     // 관찰 하나: 특징 f에서 반응 y, 믿음의 무게 w
     learn(f, y, w) {
       if (w < 0.02) return;
@@ -129,7 +135,7 @@
       }
       c.sort((x, y) => y.s - x.s);
       const best = c[0];
-      best.sure = clamp(1 - best.sd / 0.85, 0, 1);
+      best.sure = this.certain(best.f);
       best.second = c.find(x => x.a !== best.a);
       return best;
     }
@@ -242,6 +248,9 @@
       if (id === 'snowman') v += 0.12;
       if (id === 'cool') v += ctx[8] ? 0.75 : -0.25;
       if (id === 'owner') v += 0.05;
+      if (ctx[3] && (id === 'stir' || id === 'off')) v += 0.35; // 넘치려는 냄비에는 저도 모르게 손이 갑니다
+      if (ctx[10] && id === 'cook') v += 0.2; // 빈 냄비는 쓸쓸해 보입니다
+      if (ctx[2] && id === 'serve') v += 0.3; // 다 된 국 냄새
       return v;
     },
     nabi: (a, p, ctx) => {
