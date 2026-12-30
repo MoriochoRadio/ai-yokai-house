@@ -21,7 +21,10 @@ test('이레째에는 가르치지 못하고, 끝나면 통지표가 나온다',
   );
   assert.match(p.$('#night-chart').textContent, /이레 통지표/);
   assert.ok(p.w.YH.game.mind.praise === 0);
-  assert.ok(p.w.YH.game.mind.book.every(b => b.own), '지켜보는 날에는 혼자 깨달은 것만 남습니다');
+  assert.ok(
+    p.w.YH.game.mind.book.every(b => b.own),
+    '지켜보는 날에는 혼자 깨달은 것만 남습니다'
+  );
   assert.deepEqual(p.errors, []);
   p.close();
 });

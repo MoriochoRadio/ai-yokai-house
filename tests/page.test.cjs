@@ -145,3 +145,31 @@ test('나비가 오면 고를 수 있고, 둘이 함께 하루를 보낸다', as
   assert.deepEqual(q.errors, []);
   q.close();
 });
+
+test('사진관: 자세와 표정을 고르고, 나가면 원래 화면과 자리로 돌아온다', async () => {
+  const p = await open('?nogl&seed=3&day=5'),
+    G = p.w.YH.game,
+    at = [G.A.x, G.A.z];
+  p.click('#title [data-photo]');
+  assert.equal(p.d.body.dataset.mode, 'title', '3D가 없으면 열리지 않음');
+  const S = new p.w.YH.Studio({ el: p.$('#studio'), game: () => G, K: G.K, canvas: () => null, toast() {}, leave: m => (p.d.body.dataset.mode = m) });
+  S.open('title');
+  p.$('#st-who [data-stwho="duo"]').click();
+  p.$('#st-turn [data-stturn="nabi"]').click();
+  p.$('#st-pose [data-stpose="paws"]').click();
+  p.$('#st-mood [data-stmood="smug"]').click();
+  assert.equal(G.cat.A.m.pose, 'paws');
+  assert.equal(G.cat.A.m.mood, 'smug');
+  assert.equal(G.cat.A.P.group.visible, true);
+  for (const b of p.d.querySelectorAll('#st-pose button')) assert.ok(p.w.CK.POSES[b.dataset.stpose], b.textContent);
+  for (const b of p.d.querySelectorAll('#st-mood button')) assert.ok(p.w.CK.MOODS[b.dataset.stmood], b.textContent);
+  S.drag(9999, 9999);
+  S.zoom(0.01);
+  p.step(1);
+  assert.ok(G.camP.y >= 1.15 && G.camP.y <= 2.2, '카메라는 눈높이 근처');
+  S.close();
+  assert.deepEqual([G.A.x, G.A.z], at);
+  assert.equal(G.mode, 'title');
+  assert.deepEqual(p.errors, []);
+  p.close();
+});

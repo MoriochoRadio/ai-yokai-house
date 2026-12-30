@@ -11,6 +11,7 @@
 | `src/kitchen.js` | 부엌 그리기 |
 | `src/wish.js` | 오늘의 목표와 부엌 장식 |
 | `src/lines.js` | 말과 앨범 제목 |
+| `src/studio.js` | 사진관 |
 | `src/sound.js` | 소리 파일 없이 만드는 효과음과 오르골 |
 | `kit/` | 만화풍 3D 인물 도구: 몸, 머리카락, 옷, 표정, 움직임 |
 | `heroines/` | 서린과 나비 |

@@ -1525,12 +1525,21 @@
         L = V3(ax * (tall ? 0.92 : 0.72) + 0.06, tall ? 1.0 : 1.05, -0.35 + A.z * 0.35);
         F = tall ? 32 : 30;
       }
+      if (this.mode === 'photo') {
+        // 사진관: 얼굴 높이 근처에서만 돌아봅니다
+        const q = this.photo,
+          y = mix(1.4, tall ? 0.98 : 1.0, clamp((q.d - 1.4) / 2.6, 0, 1)),
+          f = tall ? (q.seen.length > 1 ? 1.6 : 1.25) : 1;
+        L = V3(0, y, 0.55);
+        P = V3(Math.sin(q.yaw) * q.d * f, clamp(y + 0.12 + q.up, 1.15, 2.2), L.z + Math.cos(q.yaw) * q.d * f);
+        F = 28;
+      }
       if (this.mode === 'night') {
         P = V3(A.x + 0.3, 1.56, A.z + (tall ? 2.9 : 2.5));
         L = V3(A.x + (tall ? 0 : -0.5), tall ? 1.05 : 1.36, A.z);
         F = 30;
       }
-      const k = 1 - Math.exp(-dt * (this.snap ? 99 : 2.6));
+      const k = 1 - Math.exp(-dt * (this.snap ? 99 : this.mode === 'photo' ? 9 : 2.6));
       this.snap = false;
       this.camP.lerp(P, k);
       this.camL.lerp(L, k);

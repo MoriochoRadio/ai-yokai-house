@@ -71,8 +71,25 @@
       <h1>초보 요괴<br />하숙집</h1>
       <p>인간 세상이 처음인 설녀 서린이 하숙을 왔어요.<br />살림을 가르쳐 주세요. 국부터 얼릴 테니까요.</p>
       <div class="row">
-        <button id="go" class="big" disabled>서린이 짐을 푸는 중</button><button id="fresh" class="plain" hidden>처음부터 새로</button>
+        <button id="go" class="big" disabled>서린이 짐을 푸는 중</button><button id="fresh" class="plain" hidden>처음부터 새로</button
+        ><button class="plain" data-photo>사진관</button>
       </div>
+    </section>
+
+    <section id="studio" hidden aria-label="사진관">
+      <header>
+        <h2>사진관</h2>
+        <button id="st-close">나가기</button>
+      </header>
+      <div class="pick" id="st-who" role="group" aria-label="누구를 찍을까요"></div>
+      <div class="pick" id="st-turn" role="group" aria-label="누구의 자세를 고를까요" hidden></div>
+      <h3>자세</h3>
+      <div class="pick" id="st-pose"></div>
+      <h3>표정</h3>
+      <div class="pick" id="st-mood"></div>
+      <h3>꾸미기</h3>
+      <div class="pick" id="st-etc"></div>
+      <button id="st-shot" class="big">찍어서 저장</button>
     </section>
 
     <section id="night" hidden aria-label="오늘의 일기">
@@ -84,7 +101,10 @@
       <div class="tally">
         <div id="night-score"></div>
         <div id="night-chart"></div>
-        <div class="row"><button id="next" class="big">다음 날 아침</button><button id="night-mind" class="plain">머릿속 보기</button></div>
+        <div class="row">
+          <button id="next" class="big">다음 날 아침</button><button id="night-mind" class="plain">머릿속 보기</button
+          ><button class="plain" data-photo>사진관</button>
+        </div>
       </div>
     </section>
 
@@ -116,6 +136,7 @@
     <script src="src/kitchen.js"></script>
     <script src="src/play.js"></script>
     <script src="src/sound.js"></script>
+    <script src="src/studio.js"></script>
     <script src="src/app.js"></script>
   </body>
 </html>

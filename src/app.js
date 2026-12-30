@@ -74,6 +74,7 @@
   };
 
   let G,
+    studio,
     K,
     S,
     renderer = null,
@@ -210,6 +211,7 @@
     $('#title').hidden = m !== 'title' && m !== 'load';
     $('#hud').hidden = $('#teach').hidden = m !== 'day';
     $('#night').hidden = m !== 'night';
+    $('#studio').hidden = m !== 'photo';
     if (m !== 'day') {
       $('#solo').hidden = true;
       $('#think2').hidden = $('#think').hidden = $('#say').hidden = $('#tip').hidden = $('#demo').hidden = true;
@@ -540,21 +542,44 @@
     if ($('#think').hidden) place.a = null;
   }
 
+  // 사진관에서는 조작판에 가리지 않게 그림을 옆이나 위로 밉니다. 찍는 순간에는 가운데로
+  function framing(clean) {
+    if (clean || G.mode !== 'photo') return cam.clearViewOffset();
+    const w = W(),
+      h = H(),
+      small = w <= 820;
+    cam.setViewOffset(w, h, small ? 0 : 170, small ? h * 0.2 : 0, w, h);
+  }
+  function openStudio() {
+    if (!renderer) return toast('사진관은 3D 그림이 켜지는 브라우저에서 열려요');
+    if (G.mode !== 'night' && G.mode !== 'title') return;
+    const back = G.mode;
+    studio.open(back);
+    mode('photo');
+  }
+
   function frame(ms) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (ms - last) / 1000 || 0.016);
     last = ms;
     if (document.hidden) return;
-    if (!playing) G.mode = 'title';
+    if (!playing && G.mode !== 'photo') G.mode = 'title';
     G.hold = !!$('#sheet').open || !!tipNow;
+    const photo = G.mode === 'photo';
+    if (photo) {
+      studio.tick(dt);
+      if (studio.want) G.snap = true;
+      framing(studio.want);
+    }
     G.update(dt, W() / H());
     if (G.mode === 'day') {
       goals();
       place();
       if ((sayT -= dt * G.speed) <= 0) $('#say').hidden = true;
     }
-    if (S) S.tick(G.mode === 'night');
-    K.night = CK.mix(K.night || 0, G.mode === 'night' ? 1 : 0, 1 - Math.exp(-dt * 2));
+    const dark = photo ? studio.set.night : G.mode === 'night';
+    if (S) S.tick(dark);
+    K.night = CK.mix(K.night || 0, dark ? 1 : 0, 1 - Math.exp(-dt * 2));
     const n = K.night;
     K.sunPatch.material.opacity = 1 - n;
     const d = G.mode === 'day' ? G.slot / YH.SLOTS : 0.2,
@@ -562,6 +587,7 @@
     CK.light.amb.value.setRGB(1 - 0.3 * n - 0.02 * e, 1 - 0.26 * n - 0.1 * e, 1 - 0.06 * n - 0.2 * e);
     if (renderer) {
       renderer.render(scene, cam);
+      if (photo && studio.want) studio.shoot();
       if (shotAt && (shotAt.t -= dt) < 0) {
         snap(shotAt.k);
         shotAt = null;
@@ -597,6 +623,17 @@
     cam = new THREE.PerspectiveCamera(30, W() / H(), 0.05, 50);
     K = new YH.Kitchen(scene);
     S = new YH.Sound(set);
+    studio = new YH.Studio({
+      el: $('#studio'),
+      game: () => G,
+      K,
+      canvas: () => renderer.domElement,
+      toast,
+      leave: m => {
+        framing(true);
+        mode(m);
+      }
+    });
     const save = store.get(KEY);
     newGame(save);
     G.worn = set.style;
@@ -682,7 +719,8 @@
       const on = t.getAttribute('aria-pressed') !== 'true';
       t.setAttribute('aria-pressed', on);
       G.speed = on ? 4 : set.speed;
-    } else if (t.id === 'night-mind') open('mind');
+    } else if (d.photo != null) openStudio();
+    else if (t.id === 'night-mind') open('mind');
     else if (d.whose) {
       SHEETS.whose = d.whose;
       open('mind');
@@ -759,6 +797,35 @@
   $('#view').addEventListener('pointermove', e => {
     $('#view').style.cursor = playing && G && G.mode === 'day' && hitAt(e) ? 'pointer' : '';
   });
+  // 사진관: 끌면 돌고, 바퀴나 두 손가락으로 다가갑니다
+  const fingers = new Map();
+  let gap = 0;
+  $('#view').addEventListener('pointerdown', e => {
+    if (G && G.mode === 'photo') fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    gap = 0;
+  });
+  addEventListener('pointermove', e => {
+    const p = fingers.get(e.pointerId);
+    if (!p || !G || G.mode !== 'photo') return;
+    if (fingers.size === 1) studio.drag(e.clientX - p[0], e.clientY - p[1]);
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (fingers.size === 2) {
+      const [a, b] = [...fingers.values()],
+        d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (gap) studio.zoom(gap / d);
+      gap = d;
+    }
+  });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => (fingers.delete(e.pointerId), (gap = 0)));
+  $('#view').addEventListener(
+    'wheel',
+    e => {
+      if (!G || G.mode !== 'photo') return;
+      e.preventDefault();
+      studio.zoom(Math.exp(e.deltaY * 0.001));
+    },
+    { passive: false }
+  );
   addEventListener('resize', size);
   demoList();
   YH.app = {
