@@ -149,6 +149,8 @@
       const c = this.ctx;
       if (!c || !this.music) return;
       const beat = night ? 0.56 : 0.42;
+      // 다른 창에 다녀온 사이 밀린 음을 한꺼번에 치지 않게
+      if (this.next < c.currentTime - 0.3) this.next = c.currentTime + 0.15;
       while (this.next < c.currentTime + 0.25) {
         const at = Math.max(0, this.next - c.currentTime),
           S = [0, 2, 4, 7, 9],
