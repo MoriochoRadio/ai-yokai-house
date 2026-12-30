@@ -91,7 +91,7 @@
       add('mouth', CK.toon({ map: CK.tex(paint('mouth')), tint: 1, rim: 0, edge: -2, side: THREE.DoubleSide })); add('white', CK.stencil(CK.toon({ map: CK.tex(drawWhite()), tint: 1, rim: 0, edge: -2, side: THREE.DoubleSide }), 1));
       const iris = CK.tex(CK.drawIris(spec.iris)), line = CK.tex(CK.inked('line', spec.lash, spec.lashMid || spec.lash, 1.6)), lash = CK.tex(CK.inked('lash', spec.lash, spec.lashMid || spec.lash, 1.5)), brow = CK.tex(CK.inked('brow', spec.brow, spec.brow, 3)), ex = CK.tex(paint('extra'));
       add('iris', CK.layer({ map: iris }), { order: 2 }); add('line', CK.layer({ map: line }), { order: 3 }); add('lash', CK.layer({ map: lash }), { order: 4 }); add('brow', CK.layer({ map: brow }), { order: 5 }); add('extra', CK.layer({ map: ex }), { order: 6 });
-      if (spec.through !== 0) { for (const [k, t] of [['line', line], ['brow', brow]]) add(k, CK.layer({ map: t, push: .035, alpha: (spec.through || .45) * (k === 'brow' ? 1.6 : 1) }), { order: 8 }); }
+      if (spec.through !== 0) { for (const [k, t] of [['line', line], ['brow', brow]]) { const q = add(k, CK.layer({ map: t, push: .035, alpha: (spec.through || .45) * (k === 'brow' ? 1.6 : 1) }), { order: 8 }); if (k === 'line') S.thruLine = q.mesh; } }
       this.irisK = spec.iris.scale || 1; this.eyeC = {}; { const ip = this.parts.find(q => q.key === 'iris'); for (const s of ['L', 'R']) { let c = [0, 0], n = 0; for (let i = 0; i < ip.n; i++) if ((ip.base[i * 3] > 0) === (s === 'L')) { c[0] += ip.base[i * 3]; c[1] += ip.base[i * 3 + 1]; n++; } const r = rig.rest[s + '_FaceEye'], b = rig.bones[s + '_FaceEye']; this.eyeC[s] = { d: [c[0] / n - r[0], c[1] / n - r[1]], p: b.position.clone() }; } }
       this.now = Object.assign({}, CK.FACE); this.apply(this.now);
     }
@@ -102,6 +102,7 @@
       const sig = Object.values(v).map(x => Math.round(x * 100)).join();
       if (sig !== this.last) { this.last = sig; for (const p of this.parts) { const A = p.g.attributes.position, a = A.array; a.set(p.base); for (const k in v) { const w = v[k], m = p.morph[k]; if (!m || Math.abs(w) < .004) continue; const id = m[0], d = m[1]; for (let i = 0; i < id.length; i++) { const j = id[i] * 3; a[j] += d[i * 3] * w; a[j + 1] += d[i * 3 + 1] * w; a[j + 2] += d[i * 3 + 2] * w; } } A.needsUpdate = true; } }
       for (const s of ['L', 'R']) { const b = this.rig.bones[s + '_FaceEye']; b.rotation.set(clamp(-e.gazeY, -1, 1) * .14, clamp(e.gazeX, -1, 1) * .24, 0); const k = e.iris * this.irisK, q = this.eyeC[s]; b.scale.set(k, k, 1); b.position.set(q.p.x + q.d[0] * (1 - k), q.p.y + q.d[1] * (1 - k), q.p.z); }
+      if (this.thruLine) this.thruLine.visible = e.cross < .4 && e.blinkL + e.joyL < 1.6; // 질끈 감은 눈 뒤로 원래 눈 선이 비치지 않게
       this.decoA.set(e.blush, e.hatch, e.gloom);
     }
   };

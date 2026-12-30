@@ -23,7 +23,7 @@ const add = (key, mesh, re, cut) => {
   console.log(key, src.length, I.length / 3, Object.keys(o.m || {}).length);
 };
 add('skin', 0, /Face_00_SKIN/); add('mouth', 0, /FaceMouth/); add('white', 0, /EyeWhite/); add('line', 0, /Eyeline/); add('lash', 0, /Eyelash/); add('brow', 0, /FaceBrow/); add('iris', 0, /EyeIris/); add('extra', 0, /EyeExtra/);
-add('body', 1, /Body_00_SKIN/, (p, b) => /Hand|Index|Middle|Ring|Little|Thumb|Foot|Toe|LowerLeg|Neck|Head|LowerArm|UpperArm|Shoulder/.test(b) || /UpperLeg/.test(b) && p[1] < .80 || /UpperChest/.test(b) && p[1] > 1.235);
+add('body', 1, /Body_00_SKIN/, (p, b) => /Hand|Index|Middle|Ring|Little|Thumb|Foot|Toe|LowerLeg|Neck|Head|LowerArm|UpperArm|Shoulder/.test(b) || /UpperLeg/.test(b) && p[1] < .80 || /Chest/.test(b) && p[1] > 1.165);
 // 몸에 붙는 옷을 위한 둘레: 높이마다 몸을 고무줄로 감싼 모양(볼록 껍질). 옷감은 오목한 곳에 달라붙지 않으니까요
 const pos = acc(j.meshes[1].primitives[0].attributes.POSITION), jo = acc(j.meshes[1].primitives[0].attributes.JOINTS_0), sk = j.skins[1].joints, tris = []; for (const p of j.meshes[1].primitives) if (/Body_00/.test(j.materials[p.material].name)) { const I = acc(p.indices); for (let t = 0; t < I.length; t += 3) { const v = [I[t], I[t + 1], I[t + 2]]; if (!v.some(q => { const b = joints[main(sk[jo[q * 4]])][0]; return /Arm|Hand|Index|Middle|Ring|Little|Thumb/.test(b) && Math.abs(pos[q * 3]) > .118; })) tris.push(v); } }
 const NA = 48, ys = []; for (let y = .20; y <= 1.345; y += .015) ys.push(+y.toFixed(3)); const at = (v) => [-pos[v * 3], pos[v * 3 + 1], -pos[v * 3 + 2]];

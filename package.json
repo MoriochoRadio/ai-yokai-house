@@ -1,0 +1,14 @@
+{
+  "name": "ai-yokai-house",
+  "private": true,
+  "description": "초보 요괴 하숙집: 칭찬과 꾸중으로 살림을 가르치는 브라우저 게임",
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "trial": "node tools/trial.cjs 60 7"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "gl": "^8.1.6",
+    "jsdom": "^31.3.0"
+  }
+}

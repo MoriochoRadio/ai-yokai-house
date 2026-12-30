@@ -13,7 +13,7 @@
   const EAR = s => ({ base: shell(s * 40, 57, .004), dir: V.norm([s * .42, .90, .06]) });
   const chains = rig => { const o = [{ names: rig.chain('bang', 'Head', [[0, 1.555, .118], [0, 1.52, .120]]), stiff: 460, drag: 12, grav: .1, wind: .25 }];
     for (const [S, s] of [['sideL', 1], ['sideR', -1]]) o.push({ names: rig.chain(S, 'Head', [[s * .110, 1.50, .050], [s * .108, 1.455, .050], [s * .104, 1.40, .052]]), stiff: 200, drag: 9, grav: .3, wind: .5 });
-    for (let c = 0; c < 5; c++) o.push({ names: rig.chain('bk' + c, 'Head', BY.map(y => drop(1 - c / 2, y))), stiff: 70, drag: 7, grav: 1.4, body: .020, limit: .42 });
+    for (let c = 0; c < 5; c++) o.push({ names: rig.chain('bk' + c, 'Head', BY.map(y => drop(1 - c / 2, y))), stiff: 70, drag: 7, grav: 1.4, body: .020, limit: .26 });
     for (const [S, s] of [['longL', 1], ['longR', -1]]) o.push({ names: rig.chain(S, 'Head', LONG(s)), stiff: 75, drag: 8, grav: 1.4, body: .014, limit: .40 });
     // 귀와 꼬리는 흔들림이 아니라 마음이 움직입니다 (tail.js)
     for (const [S, s] of [['earL', 1], ['earR', -1]]) { const e = EAR(s); rig.addBone(S, 'Head', rig.warp(e.base)); }
@@ -83,5 +83,5 @@
 
   // 세로로 길쭉한 눈동자
   const iris = { scale: 1.10, top: '#8a5a10', mid: '#e8b52e', low: '#d6f08a', glow: '#fbffd2', ring: '#4a2a10', pupil: '#e8b52e', pattern: (g, rx, ry) => { g.fillStyle = '#2a1608'; g.beginPath(); g.ellipse(0, 4, 30, 88, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,250,200,.5)'; g.lineWidth = 5; g.beginPath(); g.ellipse(0, 4, 38, 98, 0, .3, 2.8); g.stroke(); } };
-  CK.NABI = { name: '나비', shape: { eye: 1.12, eyeTilt: .10, eyeGap: -.0005, jaw: .055, face: .94, head: .95, leg: 1.085, shoulder: .96 }, chains, wear: (rig, P) => { hair(rig, P); clothes(rig, P); }, live, face: { skin: { light: '#fff0e4', deep: '#e9b7a8', blush: '#f58a80', shade: [.90, .77, .80], line: '#9a5046', hairShade: '#dcb4b4' }, iris, lash: '#1c121c', lashMid: '#4a3440', brow: '#4a3a4c', through: .45, socks: { y: .59, color: PAL.black, fat: .0015 }, tuck: p => Math.abs(p[0]) < .2 && p[1] < .86 && p[1] > .72 ? .010 : Math.abs(p[0]) > .385 && Math.abs(p[0]) < .50 ? .006 : 0, cut: p => p[1] < .168 } };
+  CK.NABI = { name: '나비', shape: { eye: 1.12, eyeTilt: .10, eyeGap: -.0005, jaw: .055, face: .94, head: .95, leg: 1.085, shoulder: .96 }, chains, wear: (rig, P) => { hair(rig, P); clothes(rig, P); }, live, face: { skin: { light: '#fff0e4', deep: '#e9b7a8', blush: '#f58a80', shade: [.90, .77, .80], line: '#9a5046', hairShade: '#dcb4b4' }, iris, lash: '#1c121c', lashMid: '#4a3440', brow: '#4a3a4c', through: .45, socks: { y: .59, color: PAL.black, fat: .0015 }, tuck: p => p[1] > 1.1 && p[1] < 1.234 && Math.abs(p[0]) < .14 ? .007 : Math.abs(p[0]) < .2 && p[1] < .86 && p[1] > .72 ? .010 : Math.abs(p[0]) > .385 && Math.abs(p[0]) < .50 ? .006 : 0, cut: p => p[1] < .168 } };
 })(typeof self !== 'undefined' ? self : globalThis);
