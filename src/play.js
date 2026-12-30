@@ -7,6 +7,7 @@
     V3 = (x, y, z) => new THREE.Vector3(x, y, z),
     pick = (a, r) => a[Math.floor((r || Math.random)() * a.length)];
   YH.SLOTS = 14;
+  YH.VIA = { serve: ['stove'], tidy: ['sink'], mop: ['fridge'] }; // 일하는 도중에 들르는 자리
   YH.SEE = 0.18; // 어깨너머로 배우는 몫
   YH.CAT_DAY = 3;
   YH.SOLO = 7; /* 이레마다 가르치지 않고 지켜보는 날 */ // 나비는 사흘째 아침에 옵니다
@@ -54,6 +55,46 @@
     dizzy: ['tilt', 'oops']
   };
 
+  // 상을 돌아가는 길. 상 둘레 네모를 지나게 되면 모서리를 한두 개 거칩니다
+  const BOX = [0.24, 0.74, 1.6, 1.66],
+    CORNERS = [
+      [0.15, 0.65],
+      [1.7, 0.65],
+      [1.7, 1.75],
+      [0.15, 1.75]
+    ];
+  const hits = (a, b) => {
+    let t0 = 0,
+      t1 = 1;
+    for (const k of [0, 1]) {
+      const d = b[k] - a[k],
+        lo = BOX[k],
+        hi = BOX[k + 2];
+      if (Math.abs(d) < 1e-6) {
+        if (a[k] <= lo || a[k] >= hi) return false;
+      } else {
+        const u = (lo - a[k]) / d,
+          v = (hi - a[k]) / d;
+        t0 = Math.max(t0, Math.min(u, v));
+        t1 = Math.min(t1, Math.max(u, v));
+      }
+    }
+    return t0 < t1;
+  };
+  YH.route = (a, b) => {
+    if (!hits(a, b)) return [b];
+    const len = P => P.reduce((n, p, i) => n + Math.hypot(p[0] - (i ? P[i - 1] : a)[0], p[1] - (i ? P[i - 1] : a)[1]), 0),
+      ok = P => P.every((p, i) => !hits(i ? P[i - 1] : a, p));
+    let best = null;
+    const see = P => {
+      if (ok(P) && (!best || len(P) < len(best))) best = P;
+    };
+    CORNERS.forEach((c, i) => {
+      see([c, b]);
+      for (const k of [1, 3]) see([c, CORNERS[(i + k) % 4], b]);
+    });
+    return best || [b];
+  };
   // 몸을 움직이는 사람. 서린과 나비가 함께 씁니다
   YH.Actor = class {
     constructor(game, spec, home) {
@@ -72,14 +113,7 @@
       game.scene.add(this.P.group);
     }
     go(spot, o) {
-      const t = [spot.x, spot.z],
-        P = [],
-        near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.5;
-      const T = [0.92, 0.62],
-        O = [-0.42, 1.25];
-      if ((near([this.x, this.z], T) && t[1] > 0.8) || (near(t, T) && this.z > 0.8)) P.push([0.02, 0.62]);
-      P.push(t);
-      this.path = P;
+      this.path = YH.route([this.x, this.z], [spot.x, spot.z]);
       this.face = spot.yaw;
       this.speed = (o && o.speed) || 1.05;
       return () => !this.path.length && Math.abs(Math.atan2(Math.sin(this.yaw - this.face), Math.cos(this.yaw - this.face))) < 0.12;
@@ -179,13 +213,12 @@
           n = O && O.co && (O.now || O.intent);
         if (!n) return true;
         const A = YH.ACTS[a],
-          B = YH.ACTS[n.a],
-          sp = YH.SPOT;
-        return (
-          A.where !== B.where &&
-          !(A.where === 'owner' && B.where === 'owner') &&
-          Math.hypot(sp[A.where].x - sp[B.where].x, sp[A.where].z - sp[B.where].z) > 0.85
-        );
+          B = YH.ACTS[n.a];
+        if (A.where === 'owner' && B.where === 'owner') return false;
+        const far = (p, q) => Math.hypot(YH.SPOT[p].x - YH.SPOT[q].x, YH.SPOT[p].z - YH.SPOT[q].z);
+        if (far(A.where, B.where) <= 0.85) return false;
+        // 도중에 들르는 자리까지 겹치지 않게
+        return [A.where, ...(YH.VIA[A.id] || [])].every(p => [B.where, ...(YH.VIA[B.id] || [])].every(q => far(p, q) > 0.5));
       };
     }
     // 나비를 들입니다. 배우는 머리와 기분은 따로 갖고, 부엌과 하루는 서린과 함께 씁니다
@@ -521,6 +554,8 @@
         this.ui.intent(this.intent, this.who);
         if (c.demo) {
           this.intent.demo = 1;
+          // 다른 사람이 그 자리에 있으면 비킬 때까지 기다립니다
+          for (let t = 0; t < 14 && !this.allow(c.a); t += 0.3) yield 0.3;
           break;
         }
         const unsure = c.sure < 0.35;
@@ -1423,9 +1458,20 @@
           const dx = A.x - this.A.x,
             dz = A.z - this.A.z,
             d = Math.hypot(dx, dz);
-          if (d < 0.46 && d > 0.01 && (A.v > 0.1 || this.A.v > 0.1)) {
-            A.x += (dx / d) * (0.46 - d) * 0.3;
-            A.z += (dz / d) * (0.46 - d) * 0.3;
+          // 서로 비켜섭니다. 걷는 사람만 옆으로 돌아가고, 일하는 사람은 밀리지 않습니다
+          if (d < 0.52 && d > 0.01) {
+            const k = (0.52 - d) * Math.min(1, dt * 9);
+            for (const [X, sg] of [
+              [A, 1],
+              [this.A, -1]
+            ]) {
+              if (X.v < 0.1 || X.stun > 0) continue;
+              const nx = (sg * dx) / d,
+                nz = (sg * dz) / d,
+                side = Math.cos(X.yaw) * nx - Math.sin(X.yaw) * nz > 0 ? 1 : -1;
+              X.x = clamp(X.x + (nx - nz * side * 0.8) * k, -2.2, 2.2);
+              X.z = clamp(X.z + (nz + nx * side * 0.8) * k, -0.95, 1.9);
+            }
           }
         }
         for (const q of this.queue) q.t -= dt;
