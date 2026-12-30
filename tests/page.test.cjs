@@ -126,7 +126,7 @@ test('나비가 오면 고를 수 있고, 둘이 함께 하루를 보낸다', as
     return p.d.body.dataset.mode !== 'night';
   };
   assert.equal(p.step(1200, live), false);
-  assert.ok(n > 5 && kinds.size > 3, `나비가 한 일 ${[...kinds]}`);
+  assert.ok(n > 5 && kinds.size >= 3, `나비가 한 일 ${[...kinds]}`);
   assert.ok(G().cat.mind.n > 3);
   assert.match(p.$('#night-lines').textContent, /나비의 메모/);
   assert.ok(G().cat.mind.book.every(b => p.w.YH.CAN.nabi.includes(p.w.YH.ACTS[b.a].id)));

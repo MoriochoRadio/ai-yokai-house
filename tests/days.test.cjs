@@ -102,3 +102,27 @@ test('열나흘째 밤에는 편지가 오고, 주인 유형은 기록에서 나
   assert.deepEqual(p.errors, []);
   p.close();
 });
+
+test('걸을 때 상을 뚫지 않고, 일하는 사람을 밀지 않는다', async () => {
+  const p = await open('?nogl&seed=12&day=8'),
+    G = p.w.YH.game,
+    Y = p.w.YH,
+    inTable = A => Math.abs(A.x - 0.92) < 0.52 && Math.abs(A.z - 1.2) < 0.3;
+  for (const a of Object.values(Y.SPOT)) for (const b of Object.values(Y.SPOT)) assert.ok(Y.route([a.x, a.z], [b.x, b.z]).length <= 3);
+  p.click('#go');
+  let table = 0,
+    close = 0,
+    deep = 0;
+  p.step(260, () => {
+    if (!p.$('#tip').hidden) p.click('#tip button');
+    if (p.d.body.dataset.mode === 'night') return false;
+    for (const A of [G.A, G.cat.A]) {
+      if (inTable(A)) table++;
+      if (A.z < -1) deep++;
+    }
+    if (Math.hypot(G.A.x - G.cat.A.x, G.A.z - G.cat.A.z) < 0.36) close++;
+  });
+  assert.equal(deep, 0);
+  assert.ok(table < 15 && close < 30, `상 ${table}, 겹침 ${close}`);
+  p.close();
+});

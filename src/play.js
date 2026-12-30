@@ -555,7 +555,7 @@
         if (c.demo) {
           this.intent.demo = 1;
           // 다른 사람이 그 자리에 있으면 비킬 때까지 기다립니다
-          for (let t = 0; t < 14 && !this.allow(c.a); t += 0.3) yield 0.3;
+          for (let t = 0; t < 7 && !this.allow(c.a); t += 0.3) yield 0.3;
           break;
         }
         const unsure = c.sure < 0.35;
@@ -568,7 +568,7 @@
         if (!unsure && !tries && this.t > (this.hintAt || 0) && this.rnd() < 0.45) {
           const k = c.mu > 0.6 ? 'known' : c.mu < -0.25 ? 'sly' : '';
           if (k) {
-            this.hintAt = this.t + 25;
+            this.hintAt = this.t + 55;
             this.say(k);
             if (k === 'sly') m.flash('oops', 1.4);
           }
@@ -1662,10 +1662,33 @@
         r
       )
     );
-    if (c.served) L.push('따뜻한 국을 ' + c.served + '그릇이나 냈다. 내가. 이 손으로.');
-    else if (c.iced) L.push('국을 냈는데 숟가락이 안 들어갔다. 주인은 웃었다. 웃은 거 맞겠지.');
-    else L.push('오늘은 국을 못 냈다. 주인 배에서 소리가 났다.');
-    if (c.broken) L.push('그릇 ' + c.broken + '개가 스스로 떨어졌다. 목격자는 없다.');
+    const one = (...a) => L.push(pick(a, r));
+    if (c.served)
+      one(
+        `따뜻한 국을 ${c.served}그릇이나 냈다. 내가. 이 손으로.`,
+        `국 ${c.served}그릇. 김이 났다. 진짜 김이었다.`,
+        `주인이 국을 ${c.served}그릇 비웠다. 그릇 바닥이 이렇게 예쁜 줄 몰랐다.`,
+        `오늘 낸 국은 ${c.served}그릇. 맛은 모른다. 주인 얼굴이 맛있다고 했다.`
+      );
+    else if (c.iced)
+      one(
+        '국을 냈는데 숟가락이 안 들어갔다. 주인은 웃었다. 웃은 거 맞겠지.',
+        '국그릇을 뒤집어도 국이 안 쏟아졌다. 이건 장점이다.',
+        '국을 얼렸다. 여름에 다시 칭찬받을 요리다.'
+      );
+    else
+      one(
+        '오늘은 국을 못 냈다. 주인 배에서 소리가 났다.',
+        '국은 내일의 요리로 미뤘다. 어제도 그랬던 것 같다.',
+        '상이 하루 종일 비어 있었다. 상도 심심했을 것이다.',
+        '냄비랑 오래 마주 봤지만 국이 되지는 않았다.'
+      );
+    if (c.broken)
+      one(
+        `그릇 ${c.broken}개가 스스로 떨어졌다. 목격자는 없다.`,
+        `오늘 깨진 것은 ${c.broken}개. 마음은 빼고 센 것이다.`,
+        `조각을 ${c.broken}번 쓸었다. 빗자루와 친해졌다.`
+      );
     // 가장 크게 바뀐 믿음 셋
     const ch = [];
     T.end.forEach((row, ci) =>
@@ -1689,7 +1712,12 @@
       T.learnt.push({ up, n, p: x.b.p, text: up ? `${w}${hw}${n}. 주인이 좋아한다. ${sure(x.b)}` : `${w}${n}, 주인이 싫어한다. ${sure(x.b)}` });
     }
     if (g.solo) L.push('주인이 하루 종일 보기만 했다. 떨리지 않았다. 바닥이 조금 언 건 우연이다.');
-    else if (!T.fb) L.push('주인은 오늘 아무 말이 없었다. 나는 하고 싶은 걸 했다.');
+    else if (!T.fb)
+      one(
+        '주인은 오늘 아무 말이 없었다. 나는 하고 싶은 걸 했다.',
+        '하루 종일 조용했다. 눈 내리는 산 같아서 조금 그리웠다.',
+        '주인이 말이 없다. 잘하고 있는 건지, 포기한 건지 모르겠다.'
+      );
     else if (T.scold > T.praise * 2 && T.scold > 3) L.push('많이 혼났다. 뭘 하면 안 되는지는 알겠는데, 뭘 하면 되는지는 모르겠다.');
     else if (T.praise > 6 && T.scold < 2) L.push('칭찬을 ' + T.praise + '번 받았다. 세어 본 건 아니다. 세어졌다.');
     if (T.wish)
@@ -1702,17 +1730,34 @@
       L.push(
         g.album.envy && T.ev.envy > 1 ? '오늘은 샘이 났다. 부엌이 추웠던 건 그것과 상관없다.' : '주인은 손이 둘인데 왜 한 번에 한 사람만 쓰다듬을까.'
       );
-    if (g.s.habit > 0.5) L.push('요즘은 칭찬을 들어도 덜 언다. 조금 아쉽다.');
-    if (T.day >= YH.CAT_DAY && g.cat) {
-      const c = T.count,
-        n = g.cat.today;
-      L.push(
-        T.day === YH.CAT_DAY
-          ? '고양이가 들어왔다. 집세는 귀여움으로 낸다고 했다. 인간 세상의 규칙은 어렵다.'
-          : n.bad > n.useful
-            ? '나비가 또 사고를 쳤다. ' + n.bad + '번. 내가 친 사고는 세지 않았다.'
-            : '나비가 오늘은 도움이 됐다. 꼬리가 하루 종일 서 있었다.'
+    if (g.s.habit > 0.5 && r() < 0.22)
+      one(
+        '요즘은 칭찬을 들어도 덜 언다. 조금 아쉽다.',
+        '칭찬을 듣고도 바닥이 멀쩡했다. 어른이 된 기분이다. 원래 어른이지만.',
+        '칭찬에 익숙해지면 안 된다. 안 되는데 벌써 기다리고 있다.'
       );
+    if (T.day >= YH.CAT_DAY && g.cat) {
+      const n = g.cat.today,
+        cnt = {};
+      for (const a of n.acts) cnt[a[0]] = (cnt[a[0]] || 0) + 1;
+      const top = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0];
+      if (T.day === YH.CAT_DAY) L.push('고양이가 들어왔다. 집세는 귀여움으로 낸다고 했다. 인간 세상의 규칙은 어렵다.');
+      else if (n.bad > n.useful)
+        one(
+          `나비가 또 사고를 쳤다. ${n.bad}번. 내가 친 사고는 세지 않았다.`,
+          `나비의 사고는 ${n.bad}번. 나비는 두 번이라고 우겼다.`,
+          `나비 뒤를 따라다니며 치웠다. 내가 치우는 쪽이 될 줄은 몰랐다.`
+        );
+      else if (n.useful > T.useful)
+        one(`나비가 나보다 많이 도왔다. ${n.useful}번이다. 다시 세어도 ${n.useful}번이다.`, '나비가 나보다 일을 잘한 날이다. 분해서 이불을 얼렸다.');
+      else if (n.useful > 2)
+        one('나비가 오늘은 도움이 됐다. 꼬리가 하루 종일 서 있었다.', `나비가 ${n.useful}번이나 도왔다. 칭찬했더니 자는 척했다.`);
+      else if (cnt[top] > 2)
+        one(
+          `나비는 오늘 ${A[top].name}만 ${cnt[top]}번 했다. 무슨 뜻이 있는 걸까. 없을 것이다.`,
+          `나비의 하루는 거의 다 ${A[top].name}였다. 부럽지 않다. 조금만 부럽다.`
+        );
+      else one('나비와 하루 종일 비켜 다녔다. 발을 세 번 밟혔다.', '나비가 옆에서 하품을 했다. 옮았다. 요괴도 옮는다.');
     }
     T.lines = L;
     (g.diaries = g.diaries || []).push({ d: T.day, L, learnt: T.learnt, s: T.score });
@@ -1739,8 +1784,26 @@
         h = YH.HOW_NABI[x.b.p];
       L.push(x.d > 0 ? `${n}, ${h}. 하면 쓰다듬어 준다. 메모.` : `${n}. 하면 목소리가 낮아진다. 안 볼 때 하자.`);
     }
-    if (!L.length) L.push('배운 거 없음. 이미 완벽함.');
-    L.push(c.s.trust > 0.5 ? '이 집, 나쁘지 않다.' : '아직 임시로 있는 거다.');
+    if (!L.length)
+      L.push(
+        pick(
+          ['배운 거 없음. 이미 완벽함.', '오늘은 쉬는 날로 정함. 내가.', '새로 안 것: 없음. 낮잠: 있음.', '어제랑 같음. 어제가 좋았으므로 문제없음.'],
+          c.rnd
+        )
+      );
+    L.push(
+      pick(
+        c.s.trust > 0.5
+          ? [
+              '이 집, 나쁘지 않다.',
+              '방석 자리는 이제 내 거다. 서류는 필요 없다.',
+              '나가라고 해도 안 나간다. 물론 안 물어봤다.',
+              '서린이가 이불을 덮어 줬다. 차가웠다. 그냥 덮었다.'
+            ]
+          : ['아직 임시로 있는 거다.', '문은 열려 있다. 안 나갈 뿐이다.', '짐은 안 풀었다. 짐이 없다.'],
+        c.rnd
+      )
+    );
     return L;
   };
 })(typeof self !== 'undefined' ? self : globalThis);
