@@ -27,7 +27,7 @@
     float cr(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 9., b = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), o = vec2(h(i + g), h(i + g + 7.3)), r = g + o - f; float d = dot(r, r); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return sqrt(b) - sqrt(a); }
     void main(){ vec2 uv = vP / vec2(4.5, 3.); vec4 d = texture2D(data, uv); float nz = (n(vP * 5.) - .5) * .34 + (n(vP * 13.) - .5) * .12; float w = smoothstep(.20, .23, d.r + nz * step(.03, d.r)), i = smoothstep(.17, .20, d.g + nz * step(.03, d.g)); if (w + i < .01) discard;
       float gl = smoothstep(.62, .66, n(vP * vec2(3., 9.) + vec2(t * .12, 0.))); vec3 wc = mix(vec3(.38, .66, .93), vec3(.95, .98, 1.), gl * .85); float c = cr(vP * 3.4 + nz), edge = smoothstep(.05, .02, c), k2 = smoothstep(.30, .17, d.g + nz); vec3 ic = mix(vec3(.72, .87, .98), vec3(.93, .98, 1.), max(edge * .8, max(k2, smoothstep(.55, .60, n(vP * vec2(2., 7.) + 3.)) * .9)));
-      vec3 col = mix(wc, ic, i); float al = mix(.52, .93, i) * max(w, i); gl_FragColor = vec4(col * amb * al, al); }`;
+      vec3 col = mix(wc, ic, i); float al = mix(.70, .93, i) * max(w, i); gl_FragColor = vec4(col * amb * al, al); }`;
 
   YH.Kitchen = class {
     constructor(scene) {
