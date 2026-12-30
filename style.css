@@ -58,6 +58,9 @@ body:has(#who:not([hidden])) #say { bottom: calc(158px + var(--sb)); } body:has(
 #teach button.out { opacity: .55; } #teach button.hit { animation: pop .25s; }
 @keyframes pop { 50% { transform: scale(1.06); } }
 kbd { position: absolute; right: 9px; top: 6px; font: .78rem var(--body); opacity: .65; }
+#solo { position: fixed; left: 50%; bottom: calc(20px + var(--sb)); transform: translateX(-50%); display: flex; gap: 14px; align-items: center; padding: 10px 12px 10px 20px; border-radius: 16px; background: var(--ink); color: #fff; width: max-content; max-width: calc(100vw - 20px); } #solo .plain { color: var(--ink); min-height: 44px; flex: none; } #ff[aria-pressed="true"] { background: var(--kam); color: #fff; }
+body.solo #teach { display: none; } body.solo #say { bottom: calc(108px + var(--sb)) !important; }
+.card { background: var(--butter); color: var(--ink); text-shadow: none; padding: 14px 16px; border-radius: 12px; margin-bottom: 16px; font-size: .98rem; } .card h3 { font-size: 1.25rem; margin-bottom: 4px; } .card p + p { margin-top: 6px; }
 #demo { position: fixed; left: 50%; bottom: calc(104px + var(--sb)); transform: translateX(-50%); width: min(600px, calc(100vw - 28px)); padding: 16px; border-radius: 18px; background: #fff; box-shadow: 0 12px 30px rgba(34, 48, 94, .26); }
 #demo h3 { font-size: 1.2rem; margin-bottom: 10px; }
 #demo-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; } #demo-list button { padding: 10px 6px; min-height: 44px; border-radius: 11px; background: #e8effb; } #demo-list button:hover { background: #d6e4fa; }
