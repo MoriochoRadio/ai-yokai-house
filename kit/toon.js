@@ -107,8 +107,8 @@
         float thin = smoothstep(.62, .95, st) * smoothstep(.02, .25, vUv.y) * (1. - .5 * smoothstep(.85, 1., vUv.y)), wide = smoothstep(.55, 1., abs(vUv.x * 2. - 1.));
         col = mix(col, col * strand, clamp(thin * .75 + wide * .55, 0., 1.)); col = mix(col, col * 1.06, smoothstep(.55, .95, -st) * lit);
         float jitter = fract(sin(hid * 12.9898) * 437.585) - .5;
-        float ctr = .74 + vh.y * .35 + jitter * .09 - zig * .12, wid = .085 * (1. - zig * zig) + .004;
-        float band = smoothstep(wid, wid * .55, abs(el - ctr)) * smoothstep(.0, .35, dot(N, Vw)) * step(.0, vA.y + .1);
+        float ctr = .74 + vh.y * .35 + jitter * .055 - zig * .045, wid = (.062 + .030 * r1) * (1. - .75 * zig * zig) + .006;
+        float band = smoothstep(wid, wid * .30, abs(el - ctr)) * smoothstep(.0, .35, dot(N, Vw)) * step(.0, vA.y + .1);
         band += .6 * smoothstep(wid * .3, wid * .1, abs(el - ctr + .15)) * smoothstep(.3, .6, dot(N, Vw)) * step(.0, vA.y + .1);
         col = mix(col, shineC, clamp(band, 0., 1.) * shine * (.45 + .55 * lit));
       #endif

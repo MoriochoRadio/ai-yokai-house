@@ -21,8 +21,10 @@
       this.spec = spec; const rig = this.rig = new CK.Rig(spec.shape); CK.sleeveBones(rig); this.group = new THREE.Group(); this.group.add(rig.root); this.bones = rig.bones; this.springs = []; const chains = spec.chains ? spec.chains(rig) : []; rig.skeleton(); this.headInv = { value: new THREE.Matrix4() };
       this.headC = rig.warp(CK.SKULL.c); this.cloth = { sk0: { value: new THREE.Vector4(1, 0, 0, 0) }, sk1: { value: new THREE.Vector4() }, legL: { value: new THREE.Vector4() }, legR: { value: new THREE.Vector4() }, skT: { value: 0 } };
       this.face = new CK.VFace(rig, spec.face, this.group); CK.skinBody(rig, spec.face, this.group);
-      spec.wear(rig, this); for (const c of chains) this.springs.push(new CK.Spring(rig, c.names, c)); this.sway = new THREE.Vector2(); this.swayV = new THREE.Vector2(); this.hipP = null; this.twist = 0; this.sleeve = { L: 0, R: 0 }; this.t = Math.random() * 9;
+      spec.wear(rig, this); for (const c of chains) this.springs.push(new CK.Spring(rig, c.names, c.body ? Object.assign({ hit: this.bump(c.body) }, c) : c)); this.sway = new THREE.Vector2(); this.swayV = new THREE.Vector2(); this.hipP = null; this.twist = 0; this.sleeve = { L: 0, R: 0 }; this.t = Math.random() * 9;
     }
+    // 긴 머리가 등이나 어깨를 뚫지 않게 몸 겉면 밖으로 밀어냄. k는 띄울 거리
+    bump(k) { const C = this.bones.Chest, r = this.rig.rest.Chest, lift = this.rig.warp([0, 1.1, 0])[1] - 1.1, m = new THREE.Matrix4(), q = new THREE.Vector3(); return (p, i) => { if (!i) m.copy(C.matrixWorld).invert(); q.copy(p).applyMatrix4(m); const y = q.y + r[1] - lift, x = q.x + r[0], z = q.z + r[2]; if (y > 1.36 || y < .62) return; const o = CK.fit(y, 0, 0), b = CK.fit(y, Math.PI, 0), c = (o[2] + b[2]) / 2, th = Math.atan2(x, z - c), f = CK.fit(y, th, k), R = Math.hypot(f[0], f[2] - c), d = Math.hypot(x, z - c); if (d >= R || d < 1e-4) return; const g = R / d; q.set(x * g - r[0], q.y, c + (z - c) * g - r[2]); p.copy(q.applyMatrix4(C.matrixWorld)); }; }
     // 머리카락 한 벌
     hair(geo, o) { const m = CK.toon(Object.assign({ hair: 1, headInv: this.headInv, edge: .06, soft: .03, side: THREE.DoubleSide }, o)); CK.stencil(m, 0); const p = CK.pair(geo, m, this.rig.skel, this.group); return p; }
     bangs(geo) { CK.mesh(geo, CK.hairShadow({ color: this.spec.face.skin.hairShade }), this.rig.skel, this.group).renderOrder = 1; }

@@ -44,7 +44,7 @@
     const c = new Float32Array(n * 3), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c.set(col, i * 3); a.set([line == null ? 1 : line, 0, 0], i * 3); }
     const at = (k, d, s) => g.setAttribute(k, new THREE.BufferAttribute(d, s)); at('position', P, 3); at('normal', N, 3); at('oNormal', N.slice(), 3); at('uv', uv, 2); at('color', c, 3); at('aux', a, 3); at('skinIndex', Uint16Array.from(jt), 4); at('skinWeight', w, 4); g.setIndex(new THREE.BufferAttribute(dec(q.i, Uint16Array), 1));
     const morph = {}; if (q.m) for (const k in q.m) { const id = dec(q.m[k][0], Uint16Array), d = dec(q.m[k][1], Int16Array), o = new Float32Array(d.length); for (let i = 0; i < id.length; i++) { const v = id[i], t = D([P0[v * 3] + d[i * 3] / 180000, P0[v * 3 + 1] + d[i * 3 + 1] / 180000, P0[v * 3 + 2] + d[i * 3 + 2] / 180000]); for (let e = 0; e < 3; e++) o[i * 3 + e] = t[e] - P[v * 3 + e]; } morph[k] = [id, o]; }
-    return { g, base: P.slice(), morph, n };
+    return { g, base: P.slice(), raw: P0, morph, n };
   };
   CK.part = part;
 
@@ -105,5 +105,14 @@
       this.decoA.set(e.blush, e.hatch, e.gloom);
     }
   };
-  CK.skinBody = (rig, spec, group) => { const p = part(rig, 'body', [1, 1, 1], .8), m = CK.toon({ map: CK.tex(CK.skinTone('body', spec.skin)), tint: 1, shade: spec.skin.shade, line: spec.skin.line, edge: .02, soft: .03, rim: .3, flat: 1 }), P = p.g.attributes.position, A = p.g.attributes.aux, h = rig.rest.Head; for (let i = 0; i < p.n; i++) { const y = P.getY(i); if (y > h[1] - .07 && Math.abs(P.getX(i)) < .1) A.setXYZ(i, y > h[1] - .02 ? 0 : .7, -.9 * smooth(h[1] - .055, h[1] - .012, y), 0); if (spec.socks && y < .19) { A.setZ(i, 1); p.g.attributes.color.setXYZ(i, ...CK.hex(spec.socks)); } } CK.pair(p.g, m, rig.skel, group); return p; };
+  // 몸 피부. spec.socks: 색 또는 { y, color, band }, spec.tuck(p): 옷 속에 숨은 살을 안으로 물리는 깊이(바탕 좌표)
+  CK.skinBody = (rig, spec, group) => {
+    const p = part(rig, 'body', [1, 1, 1], .8), m = CK.toon({ map: CK.tex(CK.skinTone('body', spec.skin)), tint: 1, shade: spec.skin.shade, line: spec.skin.line, edge: .02, soft: .03, rim: .3, flat: 1 }), P = p.g.attributes.position, N = p.g.attributes.normal, A = p.g.attributes.aux, C = p.g.attributes.color, h = rig.rest.Head, so = typeof spec.socks === 'string' ? { y: .19, color: spec.socks } : spec.socks;
+    for (let i = 0; i < p.n; i++) {
+      const y = P.getY(i), q = p.raw.subarray(i * 3, i * 3 + 3); if (y > h[1] - .07 && Math.abs(P.getX(i)) < .1) A.setXYZ(i, y > h[1] - .02 ? 0 : .7, -.9 * smooth(h[1] - .055, h[1] - .012, y), 0);
+      if (so && q[1] < so.y) { A.setZ(i, 1); C.setXYZ(i, ...CK.hex(so.color)); const f = so.fat || 0; P.setXYZ(i, P.getX(i) + N.getX(i) * f, y + N.getY(i) * f, P.getZ(i) + N.getZ(i) * f); }
+      const k = spec.tuck ? spec.tuck(q) : 0; if (k) { P.setXYZ(i, P.getX(i) - N.getX(i) * k, y - N.getY(i) * k, P.getZ(i) - N.getZ(i) * k); A.setX(i, 0); }
+    }
+    CK.pair(p.g, m, rig.skel, group); return p;
+  };
 })(typeof self !== 'undefined' ? self : globalThis);
