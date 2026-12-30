@@ -223,6 +223,7 @@
             P.burnt = 0;
             P.dry = 0;
             P.over = 0;
+            P.mix = 0;
             this.stove.on = true;
             good = 1;
             say('potOn');
@@ -259,17 +260,21 @@
             chill(32);
             P.over = 0;
             if (hot > 95) {
-              good = 1;
+              good = P.burnt ? 0 : P.cook >= 1 ? 0.4 : 1; // 다 된 국은 젓기보다 불을 꺼야 합니다
               say('calmed');
             } else {
               bad = 0.3;
               say('lukewarm');
             }
           } else {
+            const rising = P.over > 0.3;
             P.over = Math.max(0, P.over - 0.7);
             if (P.temp > 60) P.cook += 0.12;
-            good = P.temp > 60 && this.stove.on ? 0.6 : 0.1;
-            say('stirred');
+            // 두 번이면 충분합니다. 칭찬받으려고 자꾸 젓는 버릇이 들지 않게
+            P.mix = (P.mix || 0) + 1;
+            const dizzy = P.burnt || (P.mix > 2 && !rising);
+            good = P.temp > 60 && this.stove.on && !dizzy ? (P.cook >= 1 ? 0.4 : 0.6) : 0;
+            say(dizzy ? 'dizzy' : 'stirred');
           }
           break;
         case 'off':

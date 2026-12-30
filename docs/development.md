@@ -10,6 +10,7 @@
 | `src/play.js` | 하루의 흐름, 몸으로 하는 일, 카메라, 일기 |
 | `src/kitchen.js` | 부엌 그리기 |
 | `src/wish.js` | 오늘의 목표와 부엌 장식 |
+| `src/letter.js` | 열나흘째 밤의 편지와 주인 유형 |
 | `src/lines.js` | 말과 앨범 제목 |
 | `src/studio.js` | 사진관 |
 | `src/sound.js` | 소리 파일 없이 만드는 효과음과 오르골 |

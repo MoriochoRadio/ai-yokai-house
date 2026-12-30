@@ -76,3 +76,29 @@ test('한 사람만 칭찬하면 다른 한 사람이 샘내고, 어깨너머로
   assert.deepEqual(p.errors, []);
   p.close();
 });
+
+test('열나흘째 밤에는 편지가 오고, 주인 유형은 기록에서 나온다', async () => {
+  const p = await open('?nogl&seed=5&day=13'),
+    G = p.w.YH.game,
+    Y = p.w.YH;
+  for (let d = 1; d < 14; d++) G.hist.push({ d, s: 30, u: 0.1 + d * 0.03, b: 1, p: 5, n: 4, h: 1, sh: 0, sn: 1, k: 0.3 });
+  p.click('#go');
+  p.step(2);
+  G.slot = 99;
+  p.step(90, () => {
+    if (!p.$('#tip').hidden) p.click('#tip button');
+    return p.d.body.dataset.mode !== 'night';
+  });
+  assert.equal(p.$('#read').hidden, false);
+  p.click('#read');
+  assert.match(p.$('#sheet-body').textContent, /주인님께.*살림꾼 주인.*서린 드림/);
+  assert.equal(JSON.parse(p.storage()['yokai-house-1']).letters.length, 1);
+  const H = o => Array.from({ length: 13 }, (_, i) => Object.assign({ d: i + 1, p: 0, n: 0, h: 0, sh: 0, sn: 0 }, o));
+  assert.equal(Y.ownerType(H({}), 0.3), 'quiet');
+  assert.equal(Y.ownerType(H({ p: 9, n: 0 }), 0.5), 'sweet');
+  assert.equal(Y.ownerType(H({ p: 1, n: 8 }), 0.5), 'tiger');
+  assert.equal(Y.ownerType(H({ p: 8, n: 2 }), 0.9), 'ice');
+  assert.equal(Y.ownerType(H({ p: 7, n: 5, h: 8, sh: 2 }), 0.2), 'guide');
+  assert.deepEqual(p.errors, []);
+  p.close();
+});

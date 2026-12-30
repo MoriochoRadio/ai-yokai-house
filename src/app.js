@@ -255,7 +255,8 @@
     $('#night-score').innerHTML =
       `<em>${T.score}점</em>서린이 도운 일 ${T.useful}번, 사고 ${T.bad}번${T.cat ? `<br>나비가 도운 일 ${T.cat.useful}번, 사고 ${T.cat.bad}번` : ''}`;
     $('#night-chart').innerHTML = (T.wish ? wishCard(T.wish) : '') + (T.report ? report(T.report) : '') + chart(G.hist);
-    $('#next').textContent = `${T.day + 1}일째 아침`;
+    $('#read').hidden = !T.letter;
+    $('#next').textContent = T.letter ? '하숙 연장하기' : `${T.day + 1}일째 아침`;
     mode('night');
     if (S) S.play('night');
     if (h && n) document.title = `${T.day}일째, 초보 요괴 하숙집`;
@@ -295,7 +296,14 @@
       const at = SHEETS.at == null ? d.length - 1 : Math.min(SHEETS.at, d.length - 1);
       return [
         '일기장',
-        `<div class="pages">${d.map((x, i) => `<button data-page="${i}" aria-pressed="${i === at}">${x.d}일째</button>`).join('')}</div><article class="paper">${page(d[at])}</article>`
+        `<div class="pages">${(G.letters || []).length ? '<button data-sheet="letter">편지</button>' : ''}${d.map((x, i) => `<button data-page="${i}" aria-pressed="${i === at}">${x.d}일째</button>`).join('')}</div><article class="paper">${page(d[at])}</article>`
+      ];
+    },
+    letter() {
+      const L = G.letters[G.letters.length - 1];
+      return [
+        '서린의 편지',
+        `<article class="paper letter">${L.L.map(x => `<p>${esc(x)}</p>`).join('')}<p class="sign">${esc(L.sign)}</p>${L.ps ? `<div class="cat"><p>${esc(L.ps)}</p></div>` : ''}</article><div class="row" style="margin-top:16px"><button class="big" data-keep>편지를 사진으로 저장</button></div>`
       ];
     },
     mind() {
@@ -542,6 +550,67 @@
     if ($('#think').hidden) place.a = null;
   }
 
+  // 편지를 그림 한 장으로: 위에는 지금 부엌, 아래에는 글
+  function keepLetter() {
+    const L = G.letters[G.letters.length - 1],
+      w = 1080,
+      pad = 90,
+      c = document.createElement('canvas'),
+      g = c.getContext('2d'),
+      pen = "42px 'Gaegu', sans-serif",
+      out = [];
+    g.font = pen;
+    for (const t of [...L.L, L.sign, L.ps].filter(Boolean)) {
+      let line = '';
+      for (const x of t.split(' ')) {
+        if (line && g.measureText(line + ' ' + x).width > w - pad * 2) {
+          out.push(line);
+          line = x;
+        } else line = line ? line + ' ' + x : x;
+      }
+      out.push(line, '');
+    }
+    const top = 560,
+      gap = 54;
+    c.width = w;
+    c.height = Math.round(top + 176 + out.reduce((n, t) => n + (t ? gap : gap * 0.45), 0) + 30);
+    g.fillStyle = '#fffdf6';
+    g.fillRect(0, 0, c.width, c.height);
+    if (renderer) {
+      framing(true);
+      renderer.render(scene, cam);
+      const s = renderer.domElement,
+        a = Math.max(w / s.width, top / s.height);
+      g.save();
+      g.beginPath();
+      g.rect(0, 0, w, top);
+      g.clip();
+      g.drawImage(s, (w - s.width * a) / 2, (top - s.height * a) * 0.3, s.width * a, s.height * a);
+      g.restore();
+    } else {
+      g.fillStyle = '#b9cfee';
+      g.fillRect(0, 0, w, top);
+    }
+    g.fillStyle = '#c2501f';
+    g.font = "64px 'Do Hyeon', sans-serif";
+    g.fillText(L.title, pad, top + 96);
+    g.fillStyle = '#22305e';
+    g.font = pen;
+    let y = top + 176;
+    for (const t of out) {
+      g.fillText(t, pad, y);
+      y += t ? gap : gap * 0.45;
+    }
+    c.toBlob(b => {
+      if (!b) return toast('그림을 만들지 못했어요');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = 'yokai-house-letter.png';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast('편지를 저장했어요');
+    }, 'image/png');
+  }
   // 사진관에서는 조작판에 가리지 않게 그림을 옆이나 위로 밉니다. 찍는 순간에는 가운데로
   function framing(clean) {
     if (clean || G.mode !== 'photo') return cam.clearViewOffset();
@@ -719,7 +788,8 @@
       const on = t.getAttribute('aria-pressed') !== 'true';
       t.setAttribute('aria-pressed', on);
       G.speed = on ? 4 : set.speed;
-    } else if (d.photo != null) openStudio();
+    } else if (d.keep != null) keepLetter();
+    else if (d.photo != null) openStudio();
     else if (t.id === 'night-mind') open('mind');
     else if (d.whose) {
       SHEETS.whose = d.whose;

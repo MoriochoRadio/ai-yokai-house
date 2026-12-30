@@ -50,7 +50,8 @@
     burntSoup: ['proud', 'oops'],
     potOn: ['nod', 'smug'],
     fireOff: ['nod', 'smug'],
-    stirred: ['nod', 'happy']
+    stirred: ['nod', 'happy'],
+    dizzy: ['tilt', 'oops']
   };
 
   // 몸을 움직이는 사람. 서린과 나비가 함께 씁니다
@@ -1141,6 +1142,7 @@
         hit = [{ a: this.intent.a, p: this.intent.p, w: 1 }];
         day[y > 0 ? 'praise' : 'scold']++;
         day.fb++;
+        day.hints = (day.hints || 0) + 1;
         this.ui.credit(hit, y, true, this);
         this.overhear(null, y, kind);
         this.sfx(y > 0 ? 'praise' : 'scold');
@@ -1167,6 +1169,7 @@
         this.sfx('praise');
         if (kind === 'snack') {
           this.left.snack--;
+          day.snacks = (day.snacks || 0) + 1;
           s.heat = Math.max(0, s.heat - 0.3);
           this.ui.left(this.left);
           if (calm) m.play('cheer');
@@ -1227,6 +1230,7 @@
       this.ui.left(this.left);
       this.demo = { a };
       this.today.fb++;
+      this.today.shows = (this.today.shows || 0) + 1;
       return true;
     }
 
@@ -1305,10 +1309,14 @@
         b: T.bad,
         p: T.praise,
         n: T.scold,
+        h: T.hints || 0,
+        sh: T.shows || 0,
+        sn: T.snacks || 0,
         k: T.acts.filter(a => a[1] === 2).length / Math.max(1, T.acts.length)
       });
       T.solo = this.solo;
       if (this.solo) T.report = this.report(T);
+      if (T.day % YH.LETTER === 0) this.letters = [...(this.letters || []), (T.letter = YH.letter(this, T))];
       this.mind.sleep();
       this.s.nerves *= 0.4;
       const c = this.cat;
@@ -1362,6 +1370,7 @@
         mind: this.mind.save(),
         s: this.s,
         album: this.album,
+        letters: this.letters || [],
         stamps: this.stamps || 0,
         bonus: !!this.bonus,
         wished: this.wished || [],
@@ -1376,6 +1385,7 @@
       this.h.plant.grow = q.grow || 0;
       Object.assign(this.s, q.s);
       this.album = q.album || {};
+      this.letters = q.letters || [];
       this.stamps = q.stamps || 0;
       this.bonus = !!q.bonus;
       this.wished = q.wished || [];

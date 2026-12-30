@@ -611,6 +611,12 @@ body.solo #say {
   content: '×';
   color: #3a67ad;
 }
+.paper .sign {
+  text-align: right;
+}
+.paper.letter p + p {
+  margin-top: 34px;
+}
 .paper .cat {
   margin-top: 34px;
   padding-left: 14px;
