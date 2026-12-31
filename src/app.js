@@ -250,8 +250,9 @@
   }
 
   // ---- 하루 끝 ----
-  const page = d =>
-    `<h2>${d.d}일째</h2>${d.L.map(x => `<p>${esc(x)}</p>`).join('')}${d.learnt.length ? '<p>오늘 알게 된 것.</p>' : ''}${d.learnt.map(x => `<p class="${x.up ? 'up' : 'down'}">${esc(x.text)}</p>`).join('')}${d.cat ? `<div class="cat"><p>나비의 메모</p>${d.cat.map(x => `<p>${esc(x)}</p>`).join('')}</div>` : ''}`;
+  const pen = s => esc(s).replace(/[‘’]/g, "'"), // 손글씨 글꼴에서는 둥근 따옴표가 너무 벌어집니다
+    page = d =>
+      `<h2>${d.d}일째</h2>${d.L.map(x => `<p>${pen(x)}</p>`).join('')}${d.learnt.length ? '<p>오늘 알게 된 것.</p>' : ''}${d.learnt.map(x => `<p class="${x.up ? 'up' : 'down'}">${pen(x.text)}</p>`).join('')}${d.cat ? `<div class="cat"><p>나비의 메모</p>${d.cat.map(x => `<p>${pen(x)}</p>`).join('')}</div>` : ''}`;
   function night(T) {
     const D = G.diaries[G.diaries.length - 1];
     $('#night-day').textContent = '';

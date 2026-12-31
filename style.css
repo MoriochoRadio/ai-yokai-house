@@ -388,6 +388,9 @@ body::before {
 body:has(#who:not([hidden])) #say {
   bottom: calc(158px + var(--sb));
 }
+body:has(#who:not([hidden])) #demo {
+  bottom: calc(150px + var(--sb));
+}
 body:has(#who:not([hidden])) #credit {
   bottom: calc(246px + var(--sb));
 }
