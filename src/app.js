@@ -266,6 +266,7 @@
     $('#read').hidden = !T.letter;
     $('#next').textContent = T.letter ? '하숙 연장하기' : `${T.day + 1}일째 아침`;
     mode('night');
+    $('#night').scrollTop = 0;
     if (S) S.play('night');
     if (h && n) document.title = `${T.day}일째, 초보 요괴 하숙집`;
   }
@@ -328,7 +329,7 @@
           .sort((a, b) => b[1] - a[1])
           .slice(0, 5),
         pw = [...c.pow];
-      const now = ctx.map((v, i) => (v && i ? YH.CTX[i][0].replace(/ 때$/, '') : 0)).filter(Boolean),
+      const now = ctx.map((v, i) => (v && i ? YH.CTX[i][0] : 0)).filter(Boolean),
         B = R.belief(),
         rows = B.map((r, i) => {
           if (!i) return '';
@@ -357,7 +358,7 @@
         .join('');
       return [
         '머릿속',
-        `${G.cat ? `<div class="pages">${['seorin', 'nabi'].map(w => `<button data-whose="${w}" aria-pressed="${w === R.who}">${NAME[w]}</button>`).join('')}</div>` : ''}<h3>지금 하고 싶은 일</h3><p class="note">${now.length ? '지금 보이는 것: ' + now.join(', ') + '. ' : ''}같은 순간을 400번 상상해서 센 값이에요.</p><div class="bars">${top.map(t => `<span>${t[0]}</span><i style="--v:${pct(t[1])}"></i><span>${pct(t[1])}</span>`).join('')}</div><h3>${nb ? '우당탕 하고 싶은 마음' : '힘껏 얼리고 싶은 마음'}</h3><p class="note">무엇을 만지느냐에 따라 따로 배워요.${nb ? '' : ' 처음에는 전부 힘껏 하고 싶어 합니다.'}</p><div class="bars">${pow.map(t => `<span>${t[0]}</span><i style="--v:${pct(t[1])};--c:#7bb8ea"></i><span>${pct(t[1])}</span>`).join('')}</div><h3>이럴 때 먼저 떠오르는 일</h3><div class="when">${rows}</div><h3>최근에 배운 것</h3>${log ? `<p class="note">오른쪽 숫자는 ‘이러면 칭찬받겠지’ 하는 마음이 바뀐 크기예요. 1이면 꼭 칭찬, −1이면 꼭 꾸중.</p><ul class="log">${log}</ul>` : '<p class="note">아직 아무것도 배우지 않았어요.</p>'}`
+        `${G.cat ? `<div class="pages">${['seorin', 'nabi'].map(w => `<button data-whose="${w}" aria-pressed="${w === R.who}">${NAME[w]}</button>`).join('')}</div>` : ''}<h3>지금 하고 싶은 일</h3><p class="note">${now.length ? '지금은 ' + now.join(', ') + '예요. ' : ''}같은 순간을 400번 상상해서 센 값이에요.</p><div class="bars">${top.map(t => `<span>${t[0]}</span><i style="--v:${pct(t[1])}"></i><span>${pct(t[1])}</span>`).join('')}</div><h3>${nb ? '우당탕 하고 싶은 마음' : '힘껏 얼리고 싶은 마음'}</h3><p class="note">무엇을 만지느냐에 따라 따로 배워요.${nb ? '' : ' 처음에는 전부 힘껏 하고 싶어 합니다.'}</p><div class="bars">${pow.map(t => `<span>${t[0]}</span><i style="--v:${pct(t[1])};--c:#7bb8ea"></i><span>${pct(t[1])}</span>`).join('')}</div><h3>이럴 때 먼저 떠오르는 일</h3><div class="when">${rows}</div><h3>최근에 배운 것</h3>${log ? `<p class="note">오른쪽 숫자는 ‘이러면 칭찬받겠지’ 하는 마음이 바뀐 크기예요. 1이면 꼭 칭찬, −1이면 꼭 꾸중.</p><ul class="log">${log}</ul>` : '<p class="note">아직 아무것도 배우지 않았어요.</p>'}`
       ];
     },
     album() {
@@ -533,6 +534,19 @@
       /* 사진 없이 */
     }
   }
+  // 3D가 없을 때 쓰는 사진(1200 x 675)에서 두 사람의 정수리 자리. 좁은 화면에서는 고른 사람 쪽으로 사진을 밉니다
+  const STILL = { w: 1200, h: 675, seorin: [588, 158], nabi: [847, 156] };
+  function stillHead(R) {
+    const k = Math.max(W() / STILL.w, H() / STILL.h),
+      sx = Math.min(0, Math.max(W() - STILL.w * k, W() / 2 - STILL[G.sel][0] * k)),
+      left = STILL.w * k > W() * 1.25 ? sx : (W() - STILL.w * k) / 2;
+    return { x: left + STILL[R.who][0] * k, y: (H() - STILL.h * k) * 0.2 + STILL[R.who][1] * k, left };
+  }
+  function stillFit() {
+    const b = $('#still');
+    b.classList.toggle('alone', !!G && G.mode === 'day' && !G.cat);
+    b.style.backgroundPosition = G ? `${Math.round(stillHead(G).left)}px 20%` : '';
+  }
   function place() {
     for (const R of G.cat ? [G, G.cat] : [G]) {
       const b = bub(R.who);
@@ -555,8 +569,9 @@
           y = p.y - p.r - h - 26;
         }
       } else {
-        x = W() / 2 - w / 2 + (R === G ? 0 : w * 0.7);
-        y = H() * 0.24;
+        const p = stillHead(R);
+        x = p.x - 24;
+        y = p.y - h - 24;
       }
       const small = W() <= 820,
         top = small ? $('#memo').offsetHeight + 34 : 14;
@@ -643,7 +658,7 @@
     cam.setViewOffset(w, h, small ? 0 : 170, small ? h * 0.2 : 0, w, h);
   }
   function openStudio() {
-    if (!renderer) return toast('사진관은 3D 그림이 켜지는 브라우저에서 열려요');
+    if (!renderer && !q.has('look')) return toast('사진관은 3D 그림이 켜지는 브라우저에서 열려요');
     if (G.mode !== 'night' && G.mode !== 'title') return;
     const back = G.mode;
     studio.open(back);
@@ -685,6 +700,7 @@
     const d = G.mode === 'day' ? G.slot / YH.SLOTS : 0.2,
       e = Math.max(0, d - 0.7) * 1.6;
     CK.light.amb.value.setRGB(1 - 0.3 * n - 0.02 * e, 1 - 0.26 * n - 0.1 * e, 1 - 0.06 * n - 0.2 * e);
+    if (!renderer) stillFit();
     if (renderer) {
       renderer.render(scene, cam);
       if (photo && studio.want) studio.shoot();

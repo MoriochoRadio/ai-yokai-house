@@ -83,6 +83,11 @@ body::before {
 }
 #still {
   background: #b9cfee url(assets/cover.jpg) center 20% / cover;
+  transition: background-position 0.6s;
+}
+/* 나비가 오기 전에는 서린 혼자 */
+#still.alone {
+  background-image: url(assets/alone.jpg);
 }
 .row {
   display: flex;
@@ -110,7 +115,7 @@ body::before {
 .plain {
   padding: 0.55em 0.9em;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.94);
 }
 
 /* 냉장고에 붙인 쪽지 */
@@ -164,7 +169,9 @@ body::before {
   color: #8b93b0;
 }
 #goals li.ok {
-  color: #6b7aa6;
+  color: #56659a;
+}
+#goals li.ok span:first-child {
   text-decoration: line-through;
   text-decoration-color: var(--kam);
   text-decoration-thickness: 2px;
@@ -194,7 +201,7 @@ body::before {
   padding: 8px 13px;
   min-height: 42px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.95);
   font-family: var(--sign);
   font-size: 1.05rem;
 }
@@ -367,7 +374,7 @@ body::before {
   min-height: 40px;
   padding: 6px 18px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.95);
   box-shadow: none;
   font: 400 1.05rem/1.2 var(--sign);
 }
@@ -530,8 +537,11 @@ body.solo #say {
 }
 #tip button {
   font-family: var(--sign);
-  color: #ffd9b8;
-  padding: 6px 0;
+  color: var(--ink);
+  background: #ffd9b8;
+  border-radius: 10px;
+  min-height: 40px;
+  padding: 6px 16px;
   font-size: 1.05rem;
 }
 #toast {
@@ -552,7 +562,15 @@ body.solo #say {
   transform: translate(-50%, 0);
 }
 
-/* 첫 화면 */
+/* 첫 화면. 글자 뒤로 벽 색을 옅게 깔아 뒤의 살림살이와 겹쳐도 읽히게 */
+body[data-mode='title']::before,
+body[data-mode='load']::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(243, 227, 205, 0.97) 20%, rgba(243, 227, 205, 0.86) 32%, rgba(243, 227, 205, 0) 47%);
+  pointer-events: none;
+}
 #title {
   position: fixed;
   left: clamp(20px, 6vw, 92px);
@@ -578,7 +596,7 @@ body.solo #say {
   display: grid;
   grid-template-columns: minmax(300px, 470px) minmax(220px, 330px);
   gap: 26px;
-  align-content: center;
+  align-content: safe center;
   padding: 24px clamp(18px, 5vw, 76px) calc(24px + var(--sb));
   overflow: auto;
 }
@@ -627,7 +645,9 @@ body.solo #say {
   font-weight: 700;
 }
 .tally {
-  align-self: center;
+  position: sticky;
+  top: 0;
+  align-self: start;
   color: #fff;
   text-shadow: 0 1px 8px rgba(20, 28, 66, 0.5);
 }
@@ -657,7 +677,7 @@ body[data-mode='night']::before {
   content: '';
   position: fixed;
   inset: 0;
-  background: linear-gradient(90deg, rgba(24, 32, 78, 0.55), rgba(24, 32, 78, 0.15));
+  background: linear-gradient(90deg, rgba(24, 32, 78, 0.68) 45%, rgba(24, 32, 78, 0.15) 75%);
   pointer-events: none;
 }
 
@@ -829,7 +849,13 @@ body[data-mode='night']::before {
   flex-wrap: wrap;
   gap: 8px;
 }
+#sheet label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 #sheet input[type='range'] {
+  color-scheme: light;
   width: min(320px, 100%);
   accent-color: var(--kam);
   height: 32px;
@@ -982,7 +1008,7 @@ body[data-mode='photo'] #view {
     position: fixed;
     inset: auto 0 0;
     height: 58%;
-    background: linear-gradient(rgba(228, 238, 252, 0), rgba(228, 238, 252, 0.96) 55%);
+    background: linear-gradient(180deg, rgba(228, 238, 252, 0), rgba(228, 238, 252, 0.96) 55%);
     pointer-events: none;
   }
   #studio {
@@ -1027,6 +1053,9 @@ body[data-mode='photo'] #view {
   .paper {
     padding: 18px 18px 22px;
     font-size: 1.2rem;
+  }
+  .tally {
+    position: static;
   }
   #night-score em {
     font-size: 2.6rem;
