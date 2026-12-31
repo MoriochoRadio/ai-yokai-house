@@ -82,7 +82,7 @@ body::before {
   display: block;
 }
 #still {
-  background: #eedfc8 url(assets/cover.jpg) center 20% / cover;
+  background: #eedfc8 url(assets/cover.jpg) center 20% / cover no-repeat;
   transition: background-position 0.6s;
 }
 /* 나비가 오기 전에는 서린 혼자 */
