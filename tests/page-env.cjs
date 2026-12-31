@@ -68,7 +68,8 @@ exports.open = async (query, store) => {
       this.dispatchEvent(new w.Event('close'));
     };
   }
-  for (const s of w.document.querySelectorAll('script[src]')) w.eval(require('fs').readFileSync(path.join(ROOT, s.getAttribute('src')), 'utf8'));
+  for (const s of w.document.querySelectorAll('script[src]'))
+    w.eval(require('fs').readFileSync(path.join(ROOT, s.getAttribute('src').split('?')[0]), 'utf8'));
   for (let i = 0; i < 400 && w.document.body.dataset.mode === 'load'; i++) await new Promise(r => setTimeout(r, 25));
   const step = (sec, each) => {
     for (let t = 0; t < sec; t += 1 / 30) {

@@ -238,7 +238,7 @@
         [
           '바닥',
           h.shards() ? '조각이 있어요' : h.iceSum() > 0.8 ? '얼었어요' : h.wetSum() > 0.6 ? '젖었어요' : '말끔해요',
-          h.wetSum() + h.iceSum() < 1 && !h.shards()
+          h.wetSum() <= 0.6 && h.iceSum() <= 0.8 && !h.shards()
         ]
       ];
     if (G.cat) a.push(['선반 먼지', h.dust > 0.4 ? '쌓였어요' : '말끔해요', h.dust <= 0.4]);
@@ -574,10 +574,17 @@
         y = p.y - h - 24;
       }
       const small = W() <= 820,
-        top = small ? $('#memo').offsetHeight + 34 : 14;
+        memo = $('#memo'),
+        top = small ? memo.offsetHeight + 34 : 14,
+        side = memo.offsetLeft + memo.offsetWidth + 12;
       if (x > -900) {
+        // 좁은 화면에서 쪽지에 밀려 얼굴을 덮게 되면 쪽지 옆, 메뉴 아래 빈자리로
+        if (small && y < top && W() - w - 10 >= side) {
+          x = CK.clamp(x, side, W() - w - 10);
+          y = Math.max(y, $('#menu').offsetHeight + 20);
+        } else y = Math.max(y, top);
         x = CK.clamp(x, 10, W() - w - 10);
-        y = CK.clamp(y, top, H() * 0.6);
+        y = Math.min(y, H() * 0.6);
       }
       if (R !== G) {
         const a = place.a;

@@ -548,9 +548,11 @@ body.solo #say {
   position: fixed;
   left: 50%;
   top: 20px;
-  transform: translate(-50%, -80px);
+  transform: translate(-50%, calc(-100% - 40px));
+  width: max-content;
   padding: 9px 18px 10px;
-  border-radius: 999px;
+  border-radius: 22px;
+  text-align: center;
   background: var(--ink);
   color: #fff;
   transition: transform 0.3s;
