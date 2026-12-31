@@ -82,7 +82,7 @@ body::before {
   display: block;
 }
 #still {
-  background: #b9cfee url(assets/cover.jpg) center 20% / cover;
+  background: #eedfc8 url(assets/cover.jpg) center 20% / cover;
   transition: background-position 0.6s;
 }
 /* 나비가 오기 전에는 서린 혼자 */
@@ -1013,6 +1013,7 @@ body[data-mode='photo'] #view {
     background: linear-gradient(180deg, rgba(228, 238, 252, 0), rgba(228, 238, 252, 0.96) 55%);
     pointer-events: none;
   }
+  /* 폰 사진관: 이름표는 왼쪽, 고르는 줄은 오른쪽. 찍기 단추는 늘 보이게 */
   #studio {
     left: 0;
     right: 0;
@@ -1020,14 +1021,25 @@ body[data-mode='photo'] #view {
     bottom: 0;
     width: auto;
     max-height: 46dvh;
-    padding: 12px 14px calc(14px + var(--sb));
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 7px 10px;
+    align-items: center;
+    padding: 10px 14px 0;
     border-radius: 18px 18px 0 0;
+  }
+  #studio header,
+  #studio #st-who,
+  #studio #st-turn,
+  #st-shot {
+    grid-column: 1 / -1;
+    margin: 0;
   }
   #studio .pick {
     flex-wrap: nowrap;
     overflow-x: auto;
-    margin: 0 -14px;
-    padding: 2px 14px;
+    margin: 0 -14px 0 0;
+    padding: 2px 14px 2px 2px;
     scrollbar-width: none;
   }
   #studio .pick button {
@@ -1035,13 +1047,15 @@ body[data-mode='photo'] #view {
     min-height: 44px;
   }
   #studio h3 {
-    margin: 9px 0 5px;
+    margin: 0;
   }
   #studio h2 {
     font-size: 1.35rem;
   }
   #st-shot {
-    margin-top: 12px;
+    position: sticky;
+    bottom: calc(12px + var(--sb));
+    margin: 3px 0 calc(16px + var(--sb));
   }
   body:has(#who:not([hidden])) #tip {
     bottom: calc(244px + var(--sb));
@@ -1064,6 +1078,30 @@ body[data-mode='photo'] #view {
   }
   #night-chart {
     margin-bottom: 12px;
+  }
+}
+/* 작은 폰: 쪽지를 촘촘하게 */
+@media (max-width: 820px) and (max-height: 700px) {
+  #memo {
+    padding: 9px 11px;
+  }
+  #memo h2 {
+    font-size: 1rem;
+    margin-bottom: 0;
+  }
+  #goals {
+    font-size: 0.92rem;
+    line-height: 1.18;
+  }
+  #goals li.wish {
+    margin-top: 3px;
+    padding-top: 3px;
+  }
+  #sun {
+    margin-top: 5px;
+  }
+  #studio {
+    max-height: 54dvh;
   }
 }
 @media (max-width: 820px) and (max-height: 560px), (max-height: 480px) {

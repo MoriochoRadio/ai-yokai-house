@@ -534,18 +534,37 @@
       /* 사진 없이 */
     }
   }
+  // 휴대폰에서는 왼쪽 위 쪽지가 얼굴을 가리지 않게 그림을 그만큼 아래로 내립니다
+  let drop = 0;
+  function clearFace(dt) {
+    if (G.mode !== 'day' || W() > 820 || H() < W()) {
+      if (drop && G.mode !== 'photo') cam.clearViewOffset();
+      drop = 0;
+      return;
+    }
+    const m = $('#memo'),
+      p = headPx(G.picked.A),
+      want = CK.clamp(m.offsetTop + m.offsetHeight + p.r * 0.95 - (p.y - drop), 0, H() * 0.17);
+    drop += (want - drop) * (1 - Math.exp(-dt * 4));
+    cam.setViewOffset(W(), H(), 0, -drop, W(), H());
+  }
   // 3D가 없을 때 쓰는 사진(1200 x 675)에서 두 사람의 정수리 자리. 좁은 화면에서는 고른 사람 쪽으로 사진을 밉니다
   const STILL = { w: 1200, h: 675, seorin: [588, 158], nabi: [847, 156] };
   function stillHead(R) {
     const k = Math.max(W() / STILL.w, H() / STILL.h),
       sx = Math.min(0, Math.max(W() - STILL.w * k, W() / 2 - STILL[G.sel][0] * k)),
       left = STILL.w * k > W() * 1.25 ? sx : (W() - STILL.w * k) / 2;
-    return { x: left + STILL[R.who][0] * k, y: (H() - STILL.h * k) * 0.2 + STILL[R.who][1] * k, left };
+    return { x: left + STILL[R.who][0] * k, y: STILL[R.who][1] * k + stillY(k), left };
+  }
+  function stillY(k) {
+    const y = (H() - STILL.h * k) * 0.2,
+      m = $('#memo');
+    return G.mode === 'day' && W() <= 820 && H() > W() ? Math.max(y, m.offsetTop + m.offsetHeight + 8 - STILL.nabi[1] * k) : y;
   }
   function stillFit() {
     const b = $('#still');
     b.classList.toggle('alone', !!G && G.mode === 'day' && !G.cat);
-    b.style.backgroundPosition = G ? `${Math.round(stillHead(G).left)}px 20%` : '';
+    b.style.backgroundPosition = G ? `${Math.round(stillHead(G).left)}px ${Math.round(stillY(Math.max(W() / STILL.w, H() / STILL.h)))}px` : '';
   }
   function place() {
     for (const R of G.cat ? [G, G.cat] : [G]) {
@@ -694,6 +713,7 @@
       framing(studio.want);
     }
     G.update(dt, W() / H());
+    clearFace(dt);
     if (G.mode === 'day') {
       goals();
       place();
