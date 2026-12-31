@@ -303,7 +303,10 @@ body::before {
   color: #fff;
   font-size: 0.95rem;
   animation: up 2.8s forwards;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  text-align: center;
+  word-break: keep-all;
 }
 #credit div.good {
   background: var(--kam-d);
@@ -772,6 +775,7 @@ body[data-mode='night']::before {
   border-top: 1px solid var(--line);
 }
 .when small {
+  display: block;
   color: #52618c;
 }
 .log {
@@ -1015,6 +1019,9 @@ body[data-mode='photo'] #view {
     height: 58%;
     background: linear-gradient(180deg, rgba(228, 238, 252, 0), rgba(228, 238, 252, 0.96) 55%);
     pointer-events: none;
+  }
+  body[data-mode='night']::before {
+    background: linear-gradient(180deg, rgba(24, 32, 78, 0.22) 15%, rgba(24, 32, 78, 0.66) 60%);
   }
   /* 폰 사진관: 이름표는 왼쪽, 고르는 줄은 오른쪽. 찍기 단추는 늘 보이게 */
   #studio {

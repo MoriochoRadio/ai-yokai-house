@@ -341,7 +341,7 @@
             b = s[0],
             w = s.slice().sort((x, y) => x.mu - y.mu)[0];
           const k = b.sure > 0.5 ? '여러 번 겪어 봤어요' : b.sure > 0.25 ? '몇 번 겪어 봤어요' : '거의 짐작이에요';
-          return `<div>${YH.CTX[i][0]}</div><div>${YH.ACTS[b.a].name}, ${HW(b.p)} <small>${k}</small>${w.mu < -0.25 ? `<br><small>혼날 것 같은 일: ${YH.ACTS[w.a].name}</small>` : ''}</div>`;
+          return `<div>${YH.CTX[i][0]}</div><div>${YH.ACTS[b.a].name}, ${HW(b.p)} <small>${k}</small>${w.mu < -0.25 ? `<small>혼날 것 같은 일: ${YH.ACTS[w.a].name}</small>` : ''}</div>`;
         }).join('');
       const PN = { food: '음식', fire: '불', water: '물', dish: '그릇', living: '화분', ...(nb ? { shelf: '선반' } : {}) },
         pow = Object.keys(PN)
