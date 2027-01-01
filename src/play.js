@@ -387,7 +387,7 @@
     }
     surprise(kind) {
       if (this.A.m.act && this.A.m.act.o.big) return;
-      const R = REACT[kind];
+      const R = this.reaction(kind, REACT[kind]);
       this.pendingReact = null;
       this.A.m.play(R[0], { big: 1 });
       this.A.m.flash(R[1], 1.8);
@@ -576,7 +576,7 @@
             if (k === 'sly') m.flash('oops', 1.4);
           }
         }
-        if (this.rnd() < 0.5) m.play(unsure ? 'tilt' : 'nod');
+        if (this.rnd() < 0.5) this.act(unsure ? 'unsure' : 'sure');
         let T = (unsure ? 2.6 : 2.0) * (this.h.day === 1 ? 1.25 : 1);
         if (this.solo) T = 0.9;
         while (T > 0 && !this.intent.ans && !this.demo) {
@@ -655,7 +655,7 @@
         k = extra ? extra.kind : e && e.kind,
         g = this.main || this;
       if (!k) return;
-      const R = REACT[k];
+      const R = this.reaction(k, REACT[k]);
       if (R) {
         A.free();
         m.look = this.camP.clone();
@@ -691,7 +691,10 @@
       g.later(2.3, () => {
         if (g.mode !== 'day') return;
         const h = this.A.head();
-        if (!O.now) O.A.m.look = h;
+        if (!O.now) {
+          O.A.m.look = h;
+          if (!O.A.path.length && !O.A.m.act) O.act('chat');
+        }
         O.A.m.flash(L[1], 2.2);
         O.say2(pick(L[0], g.rnd));
       });
@@ -719,7 +722,7 @@
       this.envy = 0.5;
       this.mind.want = { [YH.ACT.owner.i]: 0.7, [(this.main ? YH.ACT.knock : YH.ACT.snowman).i]: 0.25 };
       this.A.m.flash('pout', 2.6);
-      if (!this.now) this.A.m.play('tilt');
+      if (!this.now) this.act('sulk');
       if (this.main) this.s.keen = 1;
       else {
         this.s.nerves = clamp(this.s.nerves + 0.45, 0, 1.2);
@@ -1136,6 +1139,7 @@
           this.focus('close', 4);
           r = done();
           m.flash(this.s.trust > 0.4 ? 'happy' : 'smug', 2.5);
+          this.act('owner');
           yield 2.4;
           break;
         }
@@ -1221,16 +1225,16 @@
           day.snacks = (day.snacks || 0) + 1;
           s.heat = Math.max(0, s.heat - 0.3);
           this.ui.left(this.left);
-          if (calm) m.play('cheer');
+          if (calm) this.act('snack');
           this.say('snack');
         } else if (kind === 'pat') {
-          if (calm) m.play('pat');
-          else m.flash('shy', 2);
+          if (calm) this.act('pat');
+          else m.flash(s.trust > 0.5 ? 'melt' : 'bashful', 2);
           this.say('pat');
           this.focus('close', 2.4);
         } else {
-          if (calm) m.play(pick(['proud', 'shy', 'nod'], this.rnd));
-          else m.flash('shy', 1.6);
+          if (calm) this.act('praise');
+          else m.flash(s.trust > 0.5 ? 'sparkle' : 'shy', 1.6);
           if (!said) this.say('praise');
         }
         if (s.shy > 0.92) {
@@ -1241,8 +1245,8 @@
         s.nerves = clamp(s.nerves + 0.32, 0, 1.2);
         s.trust = clamp(s.trust - 0.02, 0, 1);
         s.shy *= 0.5;
-        if (calm) m.play('scold');
-        else m.flash('teary', 1.8);
+        if (calm) this.act('scold');
+        else m.flash(cat ? 'jito' : 'teary', 1.8);
         this.say(s.nerves > 0.8 ? 'scared' : 'scold');
         this.sfx('scold');
       }

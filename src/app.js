@@ -449,7 +449,7 @@
       if (p.z >= 1) continue;
       const head = Math.hypot(dx, dy) < Math.max(34, p.r),
         body = !head && Math.abs(dx) < p.r * 1.6 && dy > 0 && dy < p.r * 11;
-      if ((head || body) && (!best || (head && !best.head))) best = { R, head };
+      if ((head || body) && (!best || (head && !best.head))) best = { R, head, side: dx > 0 ? 1 : -1 };
     }
     return best;
   };
@@ -849,6 +849,7 @@
           const t = hitAt(e);
           if (t && t.R.who !== G.sel) G.pick(t.R.who);
           else if (t && t.head) teach('pat');
+          else if (t) G.picked.poke(t.side);
         }
       } else if (e.target.id === 'sheet') shut();
       return;

@@ -1,5 +1,8 @@
 const test = require('node:test'),
   assert = require('node:assert'),
+  fs = require('fs'),
+  path = require('path'),
+  { JSDOM } = require('jsdom'),
   { open } = require('./page-env.cjs');
 const DAY = 900; // 하루는 게임 시간으로 이 안에 끝나야 합니다
 
@@ -239,4 +242,13 @@ test('처음 하는 사람: 두 번 누르기, 안내 중에 누르기, 시범 �
   assert.equal(p.d.body.dataset.mode, 'day');
   assert.deepEqual(p.errors, []);
   p.close();
+});
+
+test('3D 화면과 대신 나오는 그림은 늘 창을 꽉 채운다', () => {
+  const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'),
+    w = new JSDOM(read('index.html').replace(/<link[^>]*>/g, '').replace('</head>', `<style>${read('style.css')}</style></head>`)).window;
+  for (const id of ['view', 'still']) {
+    const c = w.getComputedStyle(w.document.getElementById(id));
+    assert.deepEqual([c.position, c.width, c.height], ['fixed', '100%', '100%'], id);
+  }
 });

@@ -52,7 +52,6 @@ h3 {
   line-height: 1.12;
   text-wrap: balance;
 }
-#view,
 /* 그림 위에 어스름, 그 위에 글자와 버튼 */
 body::before {
   z-index: 1;
@@ -74,6 +73,7 @@ body::before {
 #tip {
   z-index: 3;
 }
+#view,
 #still {
   position: fixed;
   inset: 0;
