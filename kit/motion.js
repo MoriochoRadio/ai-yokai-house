@@ -704,6 +704,7 @@
     return Math.sin(x * Math.PI);
   };
   const pose = (g, name, w) => {
+    if (CK.poseNote) CK.poseNote(g, name, w);
     const P = CK.POSES[name];
     for (const s of ['L', 'R'])
       ['p', 'f', 'q', 'e'].forEach((k, n) => {

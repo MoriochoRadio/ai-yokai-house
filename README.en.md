@@ -103,7 +103,7 @@ flowchart LR
 | Who&nbsp;taught&nbsp;her | Guessing among six teachers from the last three days of behavior: **281 of 360 right (78%)**, chance 17%. The late-reacting teacher was guessed only 20 times out of 60 |
 | Learning&nbsp;by&nbsp;watching | With only Seorin taught and not a word to Nabi, Nabi's useful work still rises from 9% to 18%. If she cannot see, it goes from 7% to 7% (60 houses each) |
 | Measuring&nbsp;again | `node tools/trial.cjs 60 7`, run again on 2026-12-31, matches the [saved output](docs/trial.txt) **character for character** |
-| Automated&nbsp;tests | **All 38 pass**: 15 tests of the kitchen rules and the learner, 9 of the closeness panel's counting and lines, and 14 that cover the screen, longer stays and gestures (Node 24, 2027-01-01) |
+| Automated&nbsp;tests | **All 44 pass**: 15 tests of the kitchen rules and the learner, 9 of the closeness panel's counting and lines, 6 of the hand shapes and wrists, and 14 that cover the screen, longer stays and gestures (Node 24, 2027-01-01) |
 
 > [!WARNING]
 > **Limits** — There is no record yet of a real person teaching; every number above comes from rule-based teachers. Even the best-taught Seorin scores 60 – 66, short of the ideal order that knows all the kitchen rules (82), and she does not learn to plan ahead for boiling, serving and clearing. The test in the real game covers only 6 houses, so its values jump around. The browser used for this cleanup cannot run 3D, so how smoothly it moves was not seen, and sound and real phones were not checked either.
@@ -127,9 +127,9 @@ Running simulated teachers led to several fixes in the game. When every stir of 
 git clone https://github.com/MoriochoRadio/ai-yokai-house.git
 cd ai-yokai-house
 start index.html                                       # Windows. Use open on macOS, xdg-open on Linux
-node --test tests/house.test.cjs tests/mind.test.cjs tests/bond.test.cjs   # 24 tests, nothing to install
+node --test tests/house.test.cjs tests/mind.test.cjs tests/bond.test.cjs tests/hands.test.cjs   # 30 tests, nothing to install
 npm run trial                                          # simulated teachers, nothing to install
-npm install && npm test                                # all 38, screen included
+npm install && npm test                                # all 44, screen included
 ```
 
 A browser is all it takes to play; there is nothing to install, no login and no key. The game saves at the end of each day, only in the player's browser, and can be erased in the settings.

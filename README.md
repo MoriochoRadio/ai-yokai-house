@@ -103,7 +103,7 @@ flowchart LR
 | 누가&nbsp;가르쳤나 | 마지막 사흘의 행동만 보고 여섯 주인 가운데 맞히기 **360번 중 281번(78%)**, 찍으면 17%. 늦게 반응한 주인은 60번 중 20번만 맞힘 |
 | 어깨너머로&nbsp;배우기 | 나비에게 한마디도 안 하고 서린만 가르쳐도 나비의 도움 된 일이 9%에서 18%로 늘어남. 못 보게 하면 7%에서 7% (60집씩) |
 | 다시&nbsp;재기 | `node tools/trial.cjs 60 7`을 2026-12-31에 다시 돌려 [저장된 출력](docs/trial.txt)과 **한 글자도 다르지 않음** |
-| 자동&nbsp;시험 | 부엌 규칙과 배우는 머리 **15개**, 곁에 있기의 셈과 대사 **9개**, 화면과 여러 날과 몸짓을 보는 시험 **14개 모두 통과** (Node 24, 2027-01-01) |
+| 자동&nbsp;시험 | 부엌 규칙과 배우는 머리 **15개**, 곁에 있기의 셈과 대사 **9개**, 손 모양과 손목 **6개**, 화면과 여러 날과 몸짓을 보는 시험 **14개 모두 통과** (Node 24, 2027-01-01) |
 
 > [!WARNING]
 > **한계** — 실제 사람이 가르친 기록은 아직 없고, 위 숫자는 모두 규칙으로 만든 주인입니다. 가장 잘 배운 서린도 부엌 규칙을 다 아는 정답 순서(점수 82)에는 못 미쳐 60 ~ 66점이며, 끓이고 뜨고 치우는 순서를 앞을 내다보고 배우지는 않습니다. 실제 게임 시험은 6집뿐이라 값이 들쭉날쭉합니다. 이 정리에 쓴 브라우저는 3D를 켤 수 없어 움직임이 얼마나 부드러운지 보지 못했고, 소리와 실제 휴대폰도 확인하지 못했습니다.
@@ -127,9 +127,9 @@ flowchart LR
 git clone https://github.com/MoriochoRadio/ai-yokai-house.git
 cd ai-yokai-house
 start index.html                                       # Windows. macOS는 open, Linux는 xdg-open
-node --test tests/house.test.cjs tests/mind.test.cjs tests/bond.test.cjs   # 시험 24개, 설치 없음
+node --test tests/house.test.cjs tests/mind.test.cjs tests/bond.test.cjs tests/hands.test.cjs   # 시험 30개, 설치 없음
 npm run trial                                          # 주인 시험, 설치 없음
-npm install && npm test                                # 화면까지 모두 38개
+npm install && npm test                                # 화면까지 모두 44개
 ```
 
 놀 때는 브라우저만 있으면 되고 설치 · 로그인 · 키는 없습니다. 저장은 하루가 끝날 때마다 쓰는 사람의 브라우저에만 하고, 설정에서 지울 수 있습니다.

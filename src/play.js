@@ -155,7 +155,18 @@
       this.shadow.position.z = this.z + 0.02;
       this.shadow.material.opacity = 1 - (m.air || 0) * 3;
     }
+    // f 손가락, q 손바닥 방향은 몸 기준입니다(z 앞, 왼손이 +x). grip이면 p는 손이 아니라 쥐는 물건의 자리
     hand(s, p, o) {
+      if (p && o && o.grip) {
+        const c = Math.cos(this.yaw),
+          n = Math.sin(this.yaw),
+          F = V3(...o.f).normalize(),
+          Q = V3(...o.q);
+        Q.addScaledVector(F, -Q.dot(F)).normalize();
+        const x = F.x * 0.022 + Q.x * 0.03,
+          z = F.z * 0.022 + Q.z * 0.03;
+        p = V3(p.x - c * x - n * z, p.y - F.y * 0.022 - Q.y * 0.03, p.z + n * x - c * z);
+      }
       this.m.arm[s] = p ? Object.assign({ p }, o) : null;
     }
     free() {
@@ -758,6 +769,9 @@
           return t >= sec;
         };
       };
+      // 손잡이가 선 물건을 쥐는 손, 냄비에 얹은 왼손
+      const ROD = { R: { curl: 0.9, grip: 1, f: [0.3, -0.12, 0.95], q: [0.95, 0, -0.3] }, L: { curl: 0.9, grip: 1, f: [-0.3, -0.12, 0.95], q: [-0.95, 0, -0.3] } },
+        POT = { curl: 0.3, shape: 'cup', f: [-0.15, -0.3, 0.94], q: [-0.95, -0.25, -0.2] };
       switch (id) {
         case 'cook': {
           yield A.go(T.stove);
@@ -765,17 +779,17 @@
           m.mood = 'focus';
           if (h.pot.full < 0.3 || h.pot.burnt) {
             for (let i = 0; i < 3; i++) {
-              A.hand('R', V3(K.sx + 0.1, 1.34, K.sz + 0.14), { curl: 0.7 });
-              A.hand('L', V3(K.sx - 0.16, 1.1, K.sz + 0.1), { curl: 0.4 });
+              A.hand('R', V3(K.sx + 0.1, 1.34, K.sz + 0.14), { curl: 0.7, f: [0.3, -0.25, 0.92], q: [0.1, -0.95, -0.25] });
+              A.hand('L', V3(K.sx - 0.17, 1.06, K.sz + 0.08), POT);
               yield 0.32;
               const c = [['#5fae5a'], ['#fdf8ea'], ['#e86a3a']][i][0];
               K.burst(2, K.sx + 0.06, 1.28, K.sz + 0.04, 5, { v: 0.12, up: -0.4, g: 3, size: 0.035, life: 0.45, col: c });
-              A.hand('R', V3(K.sx + 0.03, 1.22, K.sz + 0.1), { curl: 0.1 });
+              A.hand('R', V3(K.sx + 0.03, 1.22, K.sz + 0.1), { curl: 0.1, f: [0.3, -0.25, 0.92], q: [0.1, -0.95, -0.25] });
               this.sfx('plop');
               yield 0.3;
             }
           }
-          A.hand('R', V3(K.sx + 0.16, 0.925, K.sz + 0.29), { curl: 0.8, f: [0, -0.4, 1] });
+          A.hand('R', V3(K.sx + 0.16, 0.925, K.sz + 0.29), { curl: 0.6, f: [0, -0.4, 1], q: [0.3, -0.9, -0.4] });
           yield 0.5;
           this.sfx('fire');
           cold(K.sx, 1.05, K.sz);
@@ -793,8 +807,8 @@
               x = K.sx + Math.cos(a) * 0.052,
               z = K.sz + Math.sin(a) * 0.045;
             this.lad = [x, K.pot.position.y + 0.055 + 0.05 * h.pot.full, z];
-            A.hand('R', V3(x + 0.01, this.lad[1] + 0.27, z + 0.06), { curl: 0.95, f: [0.1, -0.45, -0.9], q: [-1, 0, 0] });
-            A.hand('L', V3(K.sx - 0.15, 1.06, K.sz + 0.06), { curl: 0.6 });
+            A.hand('R', V3(x, this.lad[1] + 0.2, z + 0.065), ROD.R);
+            A.hand('L', V3(K.sx - 0.17, 1.06, K.sz + 0.08), POT);
             if (Math.random() < 0.06) this.sfx('stir');
           });
           cold(K.sx, 1.1, K.sz);
@@ -804,8 +818,8 @@
               const k = Math.abs(Math.sin(t * 9)) * 0.03;
               K.pot.position.y = 0.945 + k;
               this.lad[1] = 1.06 + k;
-              A.hand('R', V3(K.sx, 1.34 + k * 2, K.sz + 0.06), { curl: 0.95 });
-              A.hand('L', V3(K.sx - 0.02, 1.28 + k * 2, K.sz + 0.08), { curl: 0.95 });
+              A.hand('R', V3(this.lad[0], this.lad[1] + 0.24, this.lad[2] + 0.065), ROD.R);
+              A.hand('L', V3(this.lad[0], this.lad[1] + 0.16, this.lad[2] + 0.065), ROD.L);
               m.flash('squeeze', 0.4);
             });
             K.pot.position.y = 0.945;
@@ -816,7 +830,7 @@
         case 'off': {
           yield A.go(T.stove);
           m.look = V3(K.sx, 0.95, K.sz);
-          A.hand('R', V3(K.sx + 0.16, 0.925, K.sz + 0.29), { curl: 0.8 });
+          A.hand('R', V3(K.sx + 0.16, 0.925, K.sz + 0.29), { curl: 0.6, f: [0, -0.4, 1], q: [0.3, -0.9, -0.4] });
           yield 0.6;
           this.sfx('click');
           cold(K.sx, 1.05, K.sz);
@@ -834,8 +848,8 @@
             yield over(1.1, u => {
               const y = 1.08 + Math.sin(u * Math.PI) * 0.1;
               this.lad = u < 0.85 ? [K.sx + 0.03 + u * 0.1, y, K.sz + 0.02 + u * 0.05] : null;
-              A.hand('R', V3(K.sx + 0.04 + u * 0.1, y + 0.26, K.sz + 0.1), { curl: 0.9 });
-              A.hand('L', V3(K.sx - 0.18, 1.13, K.sz + 0.2), { curl: 0.4, q: [0, 1, 0], f: [0.6, 0, -0.7] });
+              A.hand('R', V3(K.sx + 0.03 + u * 0.1, y + 0.2, K.sz + 0.085 + u * 0.05), ROD.R);
+              A.hand('L', V3(K.sx - 0.16, 1.108, K.sz + 0.17), { curl: 0.3, shape: 'cup', q: [0, 1, 0], f: [-0.4, 0.05, 0.9] });
               this.held.p = [K.sx - 0.16, 1.13, K.sz + 0.16];
             });
             this.lad = null;
@@ -875,8 +889,8 @@
           const w = p === 2 ? 13 : 8;
           yield over(2.8, (u, t) => {
             const a = t * w;
-            A.hand('L', V3(K.kx + 0.1, 0.985 + 0.012 * Math.sin(a), -1.3), { curl: 0.5, f: [-0.5, -0.6, -0.5] });
-            A.hand('R', V3(K.kx - 0.06 + Math.cos(a) * 0.05, 1.0 + Math.sin(a) * 0.035, -1.29), { curl: 0.5, f: [0.5, -0.6, -0.5] });
+            A.hand('L', V3(K.kx - 0.1, 0.985 + 0.012 * Math.sin(a), -1.28), { curl: 0.45, f: [-0.4, -0.5, 0.77], q: [-0.55, -0.6, -0.6] });
+            A.hand('R', V3(K.kx + 0.05 + Math.cos(a) * 0.05, 1.0 + Math.sin(a) * 0.035, -1.28), { curl: 0.4, f: [0.45, -0.5, 0.74], q: [0.35, -0.75, -0.55] });
             if (Math.random() < 0.1)
               K.burst(0, K.kx + (Math.random() - 0.5) * 0.2, 0.99, -1.32, 1, {
                 v: 0.12,
@@ -915,8 +929,8 @@
               t1 = W(a * 0.06 + 0.02, 0.2);
             this.mopP = { x: b[0], z: b[1], tx: t1[0], tz: t1[1] };
             const H = k => V3(mix(b[0], t1[0], k), mix(0.05, 1.18, k), mix(b[1], t1[1], k));
-            A.hand('R', H(0.98), { curl: 1 });
-            A.hand('L', H(0.74), { curl: 1 });
+            A.hand('R', H(0.98), { curl: 0.95, grip: 1, f: [0.5, 0, 0.85], q: [0.85, 0.1, -0.5] });
+            A.hand('L', H(0.74), { curl: 0.95, grip: 1, f: [-0.5, -0.1, 0.85], q: [-0.85, 0.1, -0.5] });
             m.look = V3(b[0], 0.1, b[1]);
             m.goal.hry += a * 0.12;
             m.goal.cy += a * 0.1;
@@ -937,8 +951,10 @@
             a0 = smooth(0.1, 0.35, u) * (1 - smooth(0.85, 1, u));
             const q = V3(1.66, 1.16 + a0 * 0.05, -1.12);
             this.canP = { x: q.x, y: q.y, z: q.z, tilt: a0 };
-            A.hand('R', V3(q.x - 0.06, q.y + 0.1, q.z + 0.04), { curl: 0.9 });
-            A.hand('L', V3(1.5, 1.02, -1.02), { curl: 0.3 });
+            // 주둥이가 엄지 쪽으로 가게 왼손으로 들고, 기울이면 손목도 함께 기웁니다
+            const tl = a0 * 0.75,
+              top = V3(-0.04, 0.156, 0).applyEuler(new THREE.Euler(0, 0.35, -tl)).add(q);
+            A.hand('L', top, { curl: 0.95, grip: 1, f: [-0.1, -0.15, 0.98], q: [Math.sin(tl), -Math.cos(tl), -0.15] });
             if (a0 > 0.6 && Math.random() < 0.6)
               K.puff(0, 1.8, 1.12, -1.24, { vy: -0.2, vx: 0.06, vz: -0.05, g: 3.4, size: 0.018, life: 0.42, col: [0.75, 0.88, 1] });
           });
@@ -954,8 +970,9 @@
           const n = h.table.bowls.length;
           if (n) {
             yield over(0.7, u => {
-              A.hand('L', V3(K.tx + 0.02, 0.84, K.tz - 0.02), { curl: 0.5 });
-              A.hand('R', V3(K.tx - 0.22, 0.84, K.tz - 0.02), { curl: 0.5 });
+              const bx = K.tx - 0.3 + (n - 1) * 0.2;
+              A.hand('L', V3(bx + 0.08, 0.83, K.tz - 0.03), { curl: 0.3, shape: 'cup', f: [-0.25, -0.3, 0.92], q: [-0.95, 0.1, -0.2] });
+              A.hand('R', V3(bx - 0.08, 0.83, K.tz - 0.03), { curl: 0.3, shape: 'cup', f: [0.25, -0.3, 0.92], q: [0.95, 0.1, -0.2] });
               m.goal.cx += 0.25 * u;
             });
           }
@@ -1009,18 +1026,19 @@
           this.doorOn = 1;
           this.sfx('door');
           m.look = V3(-1.8, 0.8, -1.2);
-          A.hand('R', V3(-1.72, 1.0, -0.95), { curl: 0.7 });
+          A.hand('R', V3(-1.72, 1.0, -0.95), { curl: 0.6, f: [0.1, -0.1, 1], q: [0.6, -0.8, 0] });
           yield 0.8;
           this.doorOn = 0;
           if (h.pops > 0) {
             this.popOn = true;
             A.free();
             A.face = -0.35;
+            const POP = { curl: 0.95, grip: 1, f: [0.85, 0.35, 0.25], q: [0.2, 0.15, -0.97] };
             m.look = this.camP.clone();
             m.flash('oops', 1);
             yield over(0.8, () => {
               const hd = A.head();
-              A.hand('R', V3(hd.x - 0.16, hd.y - 0.22, hd.z + 0.16), { curl: 0.85, f: [0.2, 0.95, 0] });
+              A.hand('R', V3(hd.x - 0.13, hd.y - 0.2, hd.z + 0.17), POP);
             });
             yield over(1.7, (u, t) => {
               const hd = A.head(),
@@ -1029,7 +1047,7 @@
                 near = 0.5 + 0.5 * Math.sin(t * 6),
                 fx = s * (0.13 + near * 0.03),
                 fz = c * (0.13 + near * 0.03);
-              A.hand('R', V3(hd.x + fx - c * 0.02, hd.y - 0.115 - (1 - near) * 0.02, hd.z + fz + s * 0.02), { curl: 0.85, f: [0.15, 0.98, -0.1] });
+              A.hand('R', V3(hd.x + fx - c * 0.02, hd.y - 0.1 - (1 - near) * 0.02, hd.z + fz + s * 0.02), POP);
               m.flash('squeeze', 0);
               m.flash('smile', 0.3);
             });
@@ -1045,8 +1063,8 @@
           m.mood = 'laugh';
           yield over(3.0, (u, t) => {
             const a = t * 7;
-            A.hand('L', V3(0.21, 1.02 + 0.04 * Math.sin(a), -1.27), { curl: 0.3, f: [-0.5, -0.2, -0.8] });
-            A.hand('R', V3(0.0, 1.02 - 0.04 * Math.sin(a), -1.27), { curl: 0.3, f: [0.5, -0.2, -0.8] });
+            A.hand('L', V3(0.0, 1.03 + 0.04 * Math.sin(a), -1.27), { curl: 0.3, shape: 'cup', f: [-0.35, -0.15, 0.92], q: [-0.9, -0.2, -0.38] });
+            A.hand('R', V3(0.2, 1.03 - 0.04 * Math.sin(a), -1.27), { curl: 0.3, shape: 'cup', f: [0.35, -0.15, 0.92], q: [0.9, -0.2, -0.38] });
             if (Math.random() < 0.2)
               K.puff(1, 0.1 + (Math.random() - 0.5) * 0.25, 1.1, -1.35, { vy: 0.15, size: 0.035, spin: 2, life: 0.9, col: [0.9, 0.96, 1] });
           });
@@ -1062,7 +1080,7 @@
           const w = p === 2 ? 15 : 8;
           yield over(2.4, (u, t) => {
             const x = A.x - 0.1 + Math.sin(t * w) * 0.16;
-            A.hand('R', V3(x, 1.88, -1.3), { curl: 0.5, f: [0, 0.9, -0.4] });
+            A.hand('R', V3(x, 1.88, -1.3), { curl: 0.15, f: [0, 0.6, 0.8], q: [0, -0.8, 0.6] });
             m.goal.hy += 0.012 * Math.sin(t * w);
             if (Math.random() < 0.3)
               K.puff(0, x, 1.9, -1.45, {
@@ -1090,7 +1108,7 @@
           yield over(2.0, (u, t) => {
             const k = Math.min(1, u * 1.1),
               tap = Math.max(0, Math.sin(t * 9)) * 0.05;
-            A.hand('L', V3(A.x - 0.26 + k * 0.05 - tap, 1.9, -1.36), { curl: 0.7, f: [-0.6, 0.6, -0.4] });
+            A.hand('L', V3(A.x - 0.26 + k * 0.05 - tap, 1.9, -1.36), { curl: 0.7, shape: 'paw', f: [-0.3, 0.5, 0.8], q: [-0.2, -0.85, 0.45] });
             if (u > 0.5 && u < 0.8) m.look = this.camP.clone();
             else m.look = V3(-0.2, 1.95, -1.6);
           });
@@ -1124,8 +1142,8 @@
           m.look = V3(...q);
           yield over(2.0, (u, t) => {
             const a = Math.sin(t * 8);
-            A.hand('R', V3(q[0] - 0.06 + Math.max(0, a) * 0.1, q[1] + 0.03, q[2] + 0.1), { curl: 0.75, f: [0.2, 0.3, -0.9] });
-            A.hand('L', V3(q[0] + 0.1 - Math.max(0, -a) * 0.1, q[1] + 0.02, q[2] + 0.11), { curl: 0.75, f: [-0.2, 0.3, -0.9] });
+            A.hand('L', V3(q[0] - 0.08 + Math.max(0, a) * 0.1, q[1] + 0.03, q[2] + 0.1), { curl: 0.75, shape: 'paw', f: [-0.15, 0.35, 0.92], q: [-0.1, -0.92, 0.35] });
+            A.hand('R', V3(q[0] + 0.1 - Math.max(0, -a) * 0.1, q[1] + 0.02, q[2] + 0.11), { curl: 0.75, shape: 'paw', f: [0.15, 0.35, 0.92], q: [0.1, -0.92, 0.35] });
           });
           r = done();
           if (sm) K.burst(1, 0.1, 1.05, -1.34, 14, { v: 0.8, up: 0.6, size: 0.05, life: 1, spin: 3, col: [0.92, 0.97, 1] });
@@ -1581,7 +1599,7 @@
         const B = own('snack'),
           R = B.P.bones.R_Hand;
         R.updateWorldMatrix(true, false);
-        K.pop.position.set(-0.075, 0.0, 0.03).applyMatrix4(R.matrixWorld);
+        K.pop.position.set(-0.068, -0.026, 0.045).applyMatrix4(R.matrixWorld);
         const hd = B.head();
         K.pop.quaternion.setFromUnitVectors(
           V3(0, 1, 0),
