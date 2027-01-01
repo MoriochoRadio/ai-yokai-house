@@ -9,6 +9,7 @@
   const KEY = 'yokai-house-1',
     SET = 'yokai-house-set',
     PIC = 'yokai-house-pics',
+    BOND = 'yokai-house-bond',
     q = new URLSearchParams(location.search);
   const store = {
     get: k => {
@@ -73,7 +74,14 @@
     cat: '이제 둘이에요. 버튼 위 이름이나 사람을 눌러 누구에게 말할지 골라요. 나비는 변덕쟁이라 꼬리가 서 있을 때 한 말만 귀담아들어요.'
   };
 
+  // 곁에 있는 시간(src/bond.js). 친밀도와 선물은 배우는 뇌와 따로 저장합니다
+  const bond = new CK.Bond({
+    key: BOND,
+    store,
+    cast: [Object.assign({ id: 'seorin' }, YH.BOND.seorin), Object.assign({ id: 'nabi', here: () => !!(G && G.cat) }, YH.BOND.nabi)]
+  });
   let G,
+    room,
     studio,
     K,
     S,
@@ -220,6 +228,7 @@
     $('#hud').hidden = $('#teach').hidden = m !== 'day';
     $('#night').hidden = m !== 'night';
     $('#studio').hidden = m !== 'photo';
+    if (room) room.show();
     if (m !== 'day') {
       $('#solo').hidden = true;
       $('#think2').hidden = $('#think').hidden = $('#say').hidden = $('#tip').hidden = $('#demo').hidden = true;
@@ -373,7 +382,7 @@
     set() {
       return [
         '설정',
-        `<h3>옷장</h3><p class="note">하루 중에 고르면 다음 날 아침에 갈아입어요.</p><div class="pick">${CK.SEORIN_STYLES.map(s => `<button data-style="${s[0]}" aria-pressed="${set.style === s[0]}">${s[1]}</button>`).join('')}</div><h3>빠르기</h3><div class="pick">${[
+        `<h3>옷장</h3><p class="note">하루 중에 고르면 다음 날 아침에 갈아입어요.</p><div class="pick">${CK.SEORIN_STYLES.map(s => `<button data-style="${s[0]}" aria-pressed="${set.style === s[0]}"${canWear(s) ? '' : ' disabled'}>${s[1]}</button>`).join('')}</div><p class="note">흐린 옷은 서린과 더 가까워지면 입을 수 있어요. 첫 화면과 밤에 ‘곁에 있기’를 눌러 보세요.</p><h3>빠르기</h3><div class="pick">${[
           [1, '보통'],
           [1.6, '빠르게'],
           [2.5, '아주 빠르게']
@@ -427,8 +436,12 @@
       return;
     }
     $('#demo').hidden = true;
-    if (G.picked.teach(k) && k === 'praise' && G.sel === 'seorin' && G.s.shy > 0.6) tip('shy');
+    const heard = G.picked.teach(k);
+    if (heard && k === 'pat') room.touched(G.sel, 'pat');
+    if (heard && k === 'praise' && G.sel === 'seorin' && G.s.shy > 0.6) tip('shy');
   }
+  // 옷마다 필요한 사이가 있습니다
+  const canWear = s => bond.rank('seorin') >= (s[2] || 0);
   const headPx = X => {
     const h = (X || G.A).head();
     h.y += 0.1;
@@ -460,7 +473,9 @@
         G.scene.remove(A.P.group);
         A.shadow.removeFromParent();
       }
+    if (!CK.SEORIN_STYLES.some(s => s[0] === set.style && canWear(s))) set.style = 'wave';
     CK.SEORIN = CK.seorin(set.style);
+    CK.NABI = CK.nabi(bond.data.who.nabi.fit);
     G = new YH.Game({
       K,
       cam,
@@ -495,16 +510,68 @@
     return G;
   }
   // 옷을 갈아입으면 몸을 새로 세웁니다
-  function dress() {
-    const g = G,
-      old = g.A;
-    CK.SEORIN = CK.seorin(set.style);
-    const A = new YH.Actor(g, CK.SEORIN, YH.SPOT.owner);
+  function swap(R, spec) {
+    const old = R.A,
+      A = new YH.Actor(G, spec, R === G && G.mode !== 'photo' ? YH.SPOT.owner : old);
     A.m.pose = old.m.pose;
-    g.scene.remove(old.P.group);
+    A.m.mood = old.m.mood;
+    G.scene.remove(old.P.group);
     old.shadow.removeFromParent();
-    g.A = A;
-    g.worn = set.style;
+    R.A = A;
+    if (G.mode === 'photo') {
+      studio.was.find(w => w.A === old).A = A;
+      studio.lay();
+    }
+  }
+  function dress() {
+    CK.SEORIN = CK.seorin(set.style);
+    swap(G, CK.SEORIN);
+    G.worn = set.style;
+  }
+  // 곁에 있기: 사진관의 가까운 자리를 빌려 씁니다
+  function makeRoom() {
+    const actor = who => (who === 'nabi' ? G.cat && G.cat.A : G.A),
+      shelf = {};
+    room = new CK.BondRoom({
+      bond,
+      label: '곁에 있기',
+      actor,
+      head: who => (renderer ? headPx(actor(who)) : Object.assign({ r: 60 }, stillHead(who === 'nabi' ? G.cat : G))),
+      free: () => !!G && !$('#sheet').open && (room && room.opened ? G.mode === 'photo' : /^(title|night)$/.test(document.body.dataset.mode)),
+      tell: toast,
+      sound: () => S.play('click'),
+      enter: who => {
+        S.wake();
+        shelf.set = studio.set;
+        shelf.back = G.mode;
+        studio.set = { who, turn: who, night: G.mode === 'night', fx: 'none', name: true, seorin: ['clasp', 'happy'], nabi: ['behind', 'smug'] };
+        studio.open(G.mode);
+        // 작은 화면에서는 아래 절반을 대화 상자가 쓰므로 조금 물러서서 머리끝까지 담습니다
+        if (W() <= 820) Object.assign(G.photo, { d: 2.5, y: 1.34 });
+        else G.photo.d = 1.9;
+        mode('bond');
+      },
+      leave: () => {
+        studio.close();
+        studio.set = shelf.set;
+      },
+      look: who => {
+        studio.set.who = who;
+        studio.lay();
+        G.snap = true;
+      },
+      fits: who => (who === 'nabi' ? CK.NABI_STYLES : CK.SEORIN_STYLES).map(s => [s[0], s[1], s[2] || 0]),
+      fitNow: who => (who === 'nabi' ? CK.NABI.style : set.style),
+      dress: (who, id) => {
+        if (who === 'nabi') {
+          CK.NABI = CK.nabi(id);
+          return swap(G.cat, CK.NABI);
+        }
+        set.style = id;
+        keepSet();
+        dress();
+      }
+    });
   }
 
   function size() {
@@ -715,6 +782,7 @@
     }
     G.update(dt, W() / H());
     clearFace(dt);
+    room.tick(dt);
     if (G.mode === 'day') {
       goals();
       place();
@@ -785,6 +853,7 @@
     const save = store.get(KEY);
     newGame(save);
     G.worn = set.style;
+    makeRoom();
     size();
     const ok = save && G.hist.length,
       go = $('#go');
@@ -800,6 +869,7 @@
     if (fresh) {
       store.del(KEY);
       store.del(PIC);
+      bond.wipe();
       for (const k in pics) delete pics[k];
       freshTips();
       newGame(null);
@@ -849,8 +919,11 @@
           const t = hitAt(e);
           if (t && t.R.who !== G.sel) G.pick(t.R.who);
           else if (t && t.head) teach('pat');
-          else if (t) G.picked.poke(t.side);
+          else if (t && G.picked.poke(t.side)) room.touched(G.sel, 'poke');
         }
+      } else if (e.target.id === 'view' && room && room.opened && !moved) {
+        const t = hitAt(e);
+        if (t && t.R.A === (room.who === 'nabi' ? G.cat : G).A) room.pet(t.head ? 'pat' : 'poke');
       } else if (e.target.id === 'sheet') shut();
       return;
     }
@@ -903,6 +976,7 @@
       if (confirm('서린의 기억, 일기, 앨범을 모두 지울까요? 되돌릴 수 없어요.')) {
         store.del(KEY);
         store.del(PIC);
+        bond.wipe();
         freshTips();
         location.reload();
       }
@@ -952,14 +1026,19 @@
   });
   // 사진관: 끌면 돌고, 바퀴나 두 손가락으로 다가갑니다
   const fingers = new Map();
-  let gap = 0;
+  let gap = 0,
+    from = null,
+    moved = 0; // 끌었다 놓은 것은 누른 것으로 치지 않습니다
   $('#view').addEventListener('pointerdown', e => {
+    moved = 0;
+    from = [e.clientX, e.clientY];
     if (G && G.mode === 'photo') fingers.set(e.pointerId, [e.clientX, e.clientY]);
     gap = 0;
   });
   addEventListener('pointermove', e => {
     const p = fingers.get(e.pointerId);
     if (!p || !G || G.mode !== 'photo') return;
+    if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 6) moved = 1;
     if (fingers.size === 1) studio.drag(e.clientX - p[0], e.clientY - p[1]);
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
     if (fingers.size === 2) {
@@ -987,6 +1066,10 @@
     teach,
     start,
     set,
+    bond,
+    get room() {
+      return room;
+    },
     get game() {
       return G;
     }

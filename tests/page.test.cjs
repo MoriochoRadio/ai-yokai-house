@@ -252,3 +252,52 @@ test('3D 화면과 대신 나오는 그림은 늘 창을 꽉 채운다', () => {
     assert.deepEqual([c.position, c.width, c.height], ['fixed', '100%', '100%'], id);
   }
 });
+
+test('곁에 있기: 놀고, 선물하고, 갈아입히고, 다시 열면 이어진다. 배우는 머리는 그대로', async () => {
+  const p = await open('?nogl&seed=5'),
+    b = (k, v) => [...p.d.querySelectorAll('.bd button')].find(x => x.dataset.bd === k && (v == null || x.dataset.v === v)),
+    hit = (k, v) => {
+      const x = b(k, v);
+      assert.ok(x && !x.disabled, k + ' ' + v);
+      x.click();
+      p.step(3);
+    },
+    me = () => p.w.YH.app.bond.data.who.seorin;
+  p.step(1);
+  p.click('.bd-knob');
+  p.step(4);
+  assert.match(p.$('.bd-line').textContent, /[가-힣]/);
+  assert.ok(b('do', 'chu').disabled);
+  for (const k of ['talk', 'high', 'rps', 'eyes']) {
+    hit('do', k);
+    if (k === 'high') hit('hit');
+    if (k === 'rps') hit('hand', '0');
+    p.step(k === 'eyes' ? 20 : 6);
+    if (b('quit')) hit('quit');
+    p.step(4);
+    assert.ok(b('tab', 'do'), k + ' 다음에 돌아오지 않음');
+  }
+  assert.ok(me().pts > 5);
+  hit('tab', 'gift');
+  hit('gift', 'muffler');
+  p.step(6);
+  assert.deepEqual([...me().worn], ['muffler']);
+  hit('tab', 'wear');
+  hit('wear', 'muffler');
+  assert.equal(me().worn.length, 0);
+  hit('close');
+  assert.equal(p.$('.bd-knob').hidden, false);
+  assert.equal(p.d.body.dataset.mode, 'title');
+  const pts = me().pts;
+  p.click('#go');
+  p.step(1);
+  assert.equal(p.d.body.dataset.mode, 'day');
+  assert.equal(p.$('.bd-knob').hidden, true, '일하는 낮에는 열지 않음');
+  assert.deepEqual(p.errors, []);
+  const saved = p.storage();
+  p.close();
+  const q = await open('?nogl', saved);
+  assert.equal(q.w.YH.app.bond.data.who.seorin.pts, pts);
+  assert.deepEqual(q.errors, []);
+  q.close();
+});

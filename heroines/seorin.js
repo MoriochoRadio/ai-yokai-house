@@ -1,5 +1,5 @@
 // 서린: 설녀. 은빛 머리, 어깨가 드러나는 몸에 붙는 저고리, 옆이 트인 치마, 하숙집 앞치마와 바보털.
-// 옷장: CK.seorin('hime' | 'pony' | 'wave')로 머리와 옷을 바꿉니다. 기본은 물결 머리.
+// 옷장: CK.seorin('wave' | 'pony' | 'hime' | 'sakura' | 'cafe' | 'moon' | 'snow')로 머리와 옷을 바꿉니다. 기본은 물결 머리.
 (function (root) {
   'use strict';
   const CK = root.CK,
@@ -20,8 +20,22 @@
     skirt1: '#4a70b6',
     skirt2: '#9cc4ea',
     apron: '#fdf1dd',
-    sock: '#f8faff'
+    sock: '#f8faff',
+    clothD: '#d9e6fa', // 몸판과 소매의 그늘진 쪽
+    sleeveD: '#c9dbf7',
+    lining: '#8ea6d8',
+    skirtIn: '#27315f',
+    edge: '#eef5ff',
+    bead: '#a8e4ff',
+    patch: '#f7dfbd',
+    fold: '112,140,214',
+    pleat: '24,30,78',
+    motif: '245,250,255',
+    inkC: '#3c4c8c', // 외곽선: 윗옷, 치마, 끈
+    inkN: '#1c2450',
+    inkW: '#6b2a3a'
   };
+  const BASE = Object.assign({}, PAL);
   const HAIRMAT = { shade: [0.68, 0.73, 0.93], strand: [0.84, 0.885, 0.985], shineC: '#ffffff', line: '#44559c', shine: 0.85 };
   const tone = y => CK.mixc(PAL.hair, PAL.hairDeep, smooth(1.6, 1.42, y) * 0.5);
   const signed = az => (az > 180 ? az - 360 : az);
@@ -753,9 +767,9 @@
   function clothes(rig, P, st) {
     const K = LOOK[st.wear],
       wB = p => CK.bodyW(p[1]),
-      mat = { shade: [0.74, 0.79, 0.96], line: '#3c4c8c', side: THREE.DoubleSide, edge: 0.05, rim: 0.25 },
-      navy = { shade: [0.7, 0.74, 0.94], line: '#1c2450', side: THREE.DoubleSide, rim: 0.2 },
-      warm = { shade: [0.8, 0.62, 0.74], line: '#6b2a3a', side: THREE.DoubleSide, rim: 0.3 };
+      mat = { shade: [0.74, 0.79, 0.96], line: PAL.inkC, side: THREE.DoubleSide, edge: 0.05, rim: 0.25 },
+      navy = { shade: [0.7, 0.74, 0.94], line: PAL.inkN, side: THREE.DoubleSide, rim: 0.2 },
+      warm = { shade: [0.8, 0.62, 0.74], line: PAL.inkW, side: THREE.DoubleSide, rim: 0.3 };
     // 몸판
     let G = rig.geo();
     const armY = x => 1.262 + 0 * x,
@@ -789,7 +803,7 @@
       flare: 0.008,
       nt: K.halter ? 44 : 26,
       keep,
-      col: p => CK.mixc(PAL.cloth, '#d9e6fa', smooth(1.17, 1.05, p[1]))
+      col: p => CK.mixc(PAL.cloth, PAL.clothD, smooth(1.17, 1.05, p[1]))
     });
     P.wearGeo(G.build(), Object.assign({ map: CK.tex(bodyMap(), { wrapS: THREE.RepeatWrapping }) }, mat));
     // 깃: 목선을 따라 돌고 앞에서 엇갈려 옆구리로
@@ -910,7 +924,7 @@
           a: [0.6, 0, 0]
         };
       });
-      CK.ball(G, [0, 1.355, 0.034], [0.0058, 0.0074, 0.005], { col: '#a8e4ff', w: [['Neck', 1]], a: [0.6, 0, 0] });
+      CK.ball(G, [0, 1.355, 0.034], [0.0058, 0.0074, 0.005], { col: PAL.bead, w: [['Neck', 1]], a: [0.6, 0, 0] });
       P.wearGeo(G.build(), navy);
     }
     // 팔에 따로 끼우는 소매
@@ -935,8 +949,8 @@
           [1, 0.088]
         ]),
         flat: 0.92,
-        col: t => (t > 0.885 ? CK.hex(PAL.cuff) : CK.mixc(PAL.cloth, '#c9dbf7', smooth(0.35, 0.87, t))),
-        lining: '#8ea6d8'
+        col: t => (t > 0.885 ? CK.hex(PAL.cuff) : CK.mixc(PAL.cloth, PAL.sleeveD, smooth(0.35, 0.87, t))),
+        lining: PAL.lining
       });
     P.wearGeo(G.build(), Object.assign({ map: CK.tex(sleeveMap(), { wrapS: THREE.RepeatWrapping }) }, mat));
     G = rig.geo();
@@ -989,9 +1003,9 @@
     // 치마
     const skc = t => (t < 0.55 ? CK.mixc(PAL.skirt0, PAL.skirt1, t / 0.55) : CK.mixc(PAL.skirt1, PAL.skirt2, smooth(0.55, 1, t))),
       skm = {
-        map: CK.tex(skirtMap(), { wrapS: THREE.RepeatWrapping }),
+        map: CK.tex(skirtMap(K.skirt ? (K.skirt.y1 < 0.2 ? 0.46 : 0.6) : 1), { wrapS: THREE.RepeatWrapping }),
         shade: [0.68, 0.7, 0.9],
-        line: '#1c2450',
+        line: PAL.inkN,
         side: THREE.DoubleSide,
         edge: 0.02,
         rim: 0.22
@@ -999,22 +1013,24 @@
       apm = { map: CK.tex(apronMap()), shade: [0.84, 0.74, 0.8], line: '#7a4a48', side: THREE.DoubleSide, edge: 0.02, rim: 0.2 },
       frm = { shade: [0.84, 0.76, 0.84], line: '#8a5a58', side: THREE.DoubleSide, edge: 0.1, rim: 0.2 };
     if (K.skirt) {
-      const sk = Object.assign({ col: skc, lining: '#27315f' }, K.skirt);
+      const sk = Object.assign({ col: skc, lining: PAL.skirtIn }, K.skirt);
       G = rig.geo();
       CK.slimSkirt(G, sk);
       P.wearGeo(G.build(), skm);
       G = rig.geo();
-      CK.slimEdge(G, sk, { y: 0.725, width: 0.014, col: '#eef5ff' });
+      CK.slimEdge(G, sk, { y: 0.725, width: 0.014, col: PAL.edge });
       P.wearGeo(G.build(), Object.assign({}, mat, { rim: 0.1 }));
       const f = CK.slim(sk),
         [yb, h0, h1] = K.apron,
         half = u => mix(h0 * 0.8, h1, smooth(0, 0.6, u)),
         ap = { f, y0: 1.078, y1: yb, half, off: 0.008, round: 0.05, col: PAL.apron, w: p => CK.legW(p) };
+      if (st.apron !== false) {
+        G = rig.geo();
+        CK.drape(G, ap);
+        P.wearGeo(G.build(), apm);
+      }
       G = rig.geo();
-      CK.drape(G, ap);
-      P.wearGeo(G.build(), apm);
-      G = rig.geo();
-      CK.frill(G, {
+      if (st.apron !== false) CK.frill(G, {
         len: 0.034,
         col: CK.mixc('#ffffff', PAL.apron, 0.35),
         w: p => CK.legW(p),
@@ -1025,10 +1041,10 @@
           return { p, out: V.norm([p[0], 0, p[2]]), down: [0, -1, 0] };
         }
       });
-      P.wearGeo(G.build(), frm);
+      if (st.apron !== false) P.wearGeo(G.build(), frm);
     } else {
       const sk = Object.assign(
-          { col: t => (t < 0.5 ? CK.mixc(PAL.skirt0, PAL.skirt1, t / 0.5) : CK.mixc(PAL.skirt1, PAL.skirt2, smooth(0.5, 1, t))), lining: '#27315f' },
+          { col: t => (t < 0.5 ? CK.mixc(PAL.skirt0, PAL.skirt1, t / 0.5) : CK.mixc(PAL.skirt1, PAL.skirt2, smooth(0.5, 1, t))), lining: PAL.skirtIn },
           K.short
         ),
         w0 = rig.warp([0, sk.y0, 0])[1],
@@ -1042,7 +1058,7 @@
         (t, th) => {
           const y = mix(0.98, 0.7, t),
             p = fit(y, th, 0.0035);
-          return { p, col: '#27315f', w: CK.legW(p), a: [0, -0.2, 0] };
+          return { p, col: PAL.skirtIn, w: CK.legW(p), a: [0, -0.2, 0] };
         },
         { flip: true }
       );
@@ -1051,11 +1067,11 @@
       CK.skirt(G, sk);
       P.wearGeo(G.build(), skm);
       G = rig.geo();
-      CK.panel(G, { skirt: sk, t0: 0, t1: K.apron[1], half: u => mix(0.55, 0.66, smooth(0, 0.5, u)), off: 0.008, round: 0.05, col: PAL.apron });
-      P.wearGeo(G.build(), apm);
+      if (st.apron !== false) CK.panel(G, { skirt: sk, t0: 0, t1: K.apron[1], half: u => mix(0.55, 0.66, smooth(0, 0.5, u)), off: 0.008, round: 0.05, col: PAL.apron });
+      if (st.apron !== false) P.wearGeo(G.build(), apm);
       const R = CK.skirtR(Object.assign({}, sk, { deep: 0.009 }));
       G = rig.geo();
-      CK.frill(G, {
+      if (st.apron !== false) CK.frill(G, {
         len: 0.032,
         col: CK.mixc('#ffffff', PAL.apron, 0.35),
         w: () => [['Hips', 1]],
@@ -1067,7 +1083,7 @@
           return { p, out: V.norm([p[0], 0, p[2]]), down: V.norm([p[0] * 0.8, -1, p[2] * 0.8]) };
         }
       });
-      P.wearGeo(G.build(), frm);
+      if (st.apron !== false) P.wearGeo(G.build(), frm);
       // 긴 버선 끝동
       G = rig.geo();
       for (const s of [1, -1]) {
@@ -1107,7 +1123,7 @@
       return { p, col: PAL.persimmon, w: CK.bodyW(y), a: [0.8, 0, 0], uv: [th / 6.28, t] };
     });
     const zb = fit(1.075, PI, 0.016)[2];
-    CK.bow(G, { at: [0, 1.076, zb], up: [0, 0, -1], right: [-1, 0, 0], size: 0.07, col: PAL.apron, dark: '#ead3b4', w: [['Spine', 1]] });
+    CK.bow(G, { at: [0, 1.076, zb], up: [0, 0, -1], right: [-1, 0, 0], size: st.apron === false ? 0.085 : 0.07, col: st.apron === false ? PAL.persimmon : PAL.apron, dark: st.apron === false ? PAL.persimmonD : '#ead3b4', w: [['Spine', 1]] });
     const bb = y => (K.skirt ? CK.slim(K.skirt)(y, PI, 0.014)[2] : CK.skirtR(K.short)((K.short.y0 - y) / (K.short.y0 - K.short.y1), PI, 0.02)[2]);
     for (const s of [-1, 1])
       CK.strip(G, {
@@ -1119,12 +1135,131 @@
         ],
         up: () => [0, 0.3, -1],
         width: 0.013,
-        col: PAL.apron,
+        col: st.apron === false ? PAL.persimmon : PAL.apron,
         w: [['Hips', 1]]
       });
     P.wearGeo(G.build(), Object.assign({}, warm, { shade: [0.84, 0.72, 0.78], rim: 0.2 }));
   }
-  const STYLE = { hime: { hair: 'hime', wear: 'A' }, pony: { hair: 'pony', wear: 'B' }, wave: { hair: 'wave', wear: 'C' } };
+  // 머리, 옷 모양, 빛깔을 묶은 한 벌. 빛깔은 적힌 것만 바뀝니다
+  const STYLE = {
+    hime: { hair: 'hime', wear: 'A' },
+    pony: { hair: 'pony', wear: 'B' },
+    wave: { hair: 'wave', wear: 'C' },
+    sakura: {
+      hair: 'wave',
+      wear: 'A',
+      apron: false,
+      pal: {
+        cloth: '#fff3f6',
+        clothD: '#fbd5df',
+        sleeveD: '#f9c6d4',
+        lining: '#e58aa6',
+        cuff: '#c04f76',
+        persimmon: '#7fae6b',
+        persimmonD: '#5a8a50',
+        skirt0: '#c9517c',
+        skirt1: '#ec8fae',
+        skirt2: '#ffd7e2',
+        skirtIn: '#a23d63',
+        edge: '#fff3f6',
+        bead: '#ffc4d4',
+        sock: '#fff8fa',
+        fold: '222,120,152',
+        pleat: '140,36,82',
+        motif: '255,248,250',
+        trim: '255,226,234',
+        shape: 'petal',
+        inkC: '#a04a6a',
+        inkN: '#6e1f42',
+        inkW: '#35522e'
+      }
+    },
+    cafe: {
+      hair: 'pony',
+      wear: 'B',
+      pal: {
+        cloth: '#ffffff',
+        clothD: '#e7e3f0',
+        sleeveD: '#dcd6ea',
+        lining: '#8d86a4',
+        cuff: '#2c2634',
+        persimmon: '#c93a56',
+        persimmonD: '#962843',
+        skirt0: '#1f1b28',
+        skirt1: '#332c3e',
+        skirt2: '#574c66',
+        skirtIn: '#16131d',
+        edge: '#ffffff',
+        bead: '#ff9db0',
+        apron: '#ffffff',
+        patch: '#ffe4e9',
+        sock: '#ffffff',
+        fold: '134,124,168',
+        pleat: '10,8,18',
+        motif: '255,232,238',
+        trim: '255,214,224',
+        shape: 'heart',
+        inkC: '#4a4460',
+        inkN: '#120f1a',
+        inkW: '#5a1226'
+      }
+    },
+    moon: {
+      hair: 'hime',
+      wear: 'C',
+      apron: false,
+      pal: {
+        cloth: '#343a72',
+        clothD: '#232752',
+        sleeveD: '#4f4f9c',
+        lining: '#8d7fd0',
+        cuff: '#e6c272',
+        persimmon: '#e6c272',
+        persimmonD: '#b48b45',
+        skirt0: '#15173a',
+        skirt1: '#2c2f68',
+        skirt2: '#6d62b4',
+        skirtIn: '#0f102a',
+        edge: '#e6c272',
+        bead: '#ffe7a8',
+        sock: '#e9e6fb',
+        fold: '14,16,52',
+        pleat: '6,7,30',
+        motif: '255,226,150',
+        trim: '120,84,30',
+        shape: 'star',
+        inkC: '#14163a',
+        inkN: '#0b0c22',
+        inkW: '#5e4218'
+      }
+    },
+    snow: {
+      hair: 'wave',
+      wear: 'B',
+      apron: false,
+      pal: {
+        cloth: '#fffdfb',
+        clothD: '#f3dcdc',
+        sleeveD: '#f4d2d4',
+        lining: '#d8848e',
+        cuff: '#b92a42',
+        persimmon: '#2f8060',
+        persimmonD: '#1f5c45',
+        skirt0: '#8e1b32',
+        skirt1: '#c5304a',
+        skirt2: '#ee7480',
+        skirtIn: '#6a1226',
+        edge: '#ffffff',
+        sock: '#ffffff',
+        fold: '206,120,132',
+        pleat: '80,8,26',
+        trim: '255,232,232',
+        inkC: '#8a3a4a',
+        inkN: '#4e0d1e',
+        inkW: '#123a2b'
+      }
+    }
+  };
   // 옷 주름: 끝이 뾰족한 붓자국
   function fold(g, x0, y0, x1, y1, w, bend, a) {
     const dx = x1 - x0,
@@ -1134,7 +1269,7 @@
       ny = dx / l,
       mx = (x0 + x1) / 2 + nx * bend,
       my = (y0 + y1) / 2 + ny * bend;
-    g.fillStyle = `rgba(112,140,214,${a * 0.8})`;
+    g.fillStyle = `rgba(${PAL.fold},${a * 0.8})`;
     g.beginPath();
     g.moveTo(x0, y0);
     g.quadraticCurveTo(mx + nx * w, my + ny * w, x1, y1);
@@ -1161,7 +1296,7 @@
         fold(g, o + u, 10, o + u + (r() - 0.5) * 70, 160 + r() * 90, 10, (r() - 0.5) * 40, 0.26);
       }
     }
-    g.strokeStyle = 'rgba(214,232,255,.9)';
+    g.strokeStyle = g.fillStyle = `rgba(${PAL.trim || '214,232,255'},.9)`;
     g.lineCap = 'round';
     for (let i = 0; i < 6; i++) {
       g.save();
@@ -1170,7 +1305,7 @@
       flake(g, 0, 0, 25, i);
       g.restore();
     }
-    g.fillStyle = 'rgba(214,232,255,.95)';
+    g.fillStyle = `rgba(${PAL.trim || '214,232,255'},.95)`;
     g.fillRect(0, 900, 1024, 5);
     return c;
   }
@@ -1195,11 +1330,46 @@
     }
     return c;
   }
+  // 치마와 소맷부리에 놓는 무늬. 정해 두지 않으면 눈꽃
+  const SHAPE = {
+    petal: (g, r) => {
+      for (let k = 0; k < 5; k++) {
+        g.rotate(PI * 0.4);
+        g.beginPath();
+        g.moveTo(0, -r * 0.1);
+        g.bezierCurveTo(-r * 0.62, -r * 0.5, -r * 0.34, -r * 1.02, -r * 0.08, -r * 0.98);
+        g.lineTo(0, -r * 0.84);
+        g.lineTo(r * 0.08, -r * 0.98);
+        g.bezierCurveTo(r * 0.34, -r * 1.02, r * 0.62, -r * 0.5, 0, -r * 0.1);
+        g.fill();
+      }
+    },
+    star: (g, r) => {
+      g.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const a = (k * PI) / 4,
+          q = k % 2 ? r * 0.26 : r;
+        g[k ? 'lineTo' : 'moveTo'](Math.sin(a) * q, -Math.cos(a) * q);
+      }
+      g.fill();
+    },
+    heart: (g, r) => {
+      g.beginPath();
+      g.moveTo(0, r * 0.8);
+      g.bezierCurveTo(-r * 1.4, -r * 0.1, -r * 0.7, -r * 1.1, 0, -r * 0.35);
+      g.bezierCurveTo(r * 0.7, -r * 1.1, r * 1.4, -r * 0.1, 0, r * 0.8);
+      g.fill();
+    }
+  };
   function flake(g, x, y, r, a) {
     g.save();
     g.translate(x, y);
     g.rotate(a);
     g.lineWidth = Math.max(1, r * 0.13);
+    if (PAL.shape) {
+      SHAPE[PAL.shape](g, r);
+      return g.restore();
+    }
     for (let k = 0; k < 6; k++) {
       g.rotate(Math.PI / 3);
       g.beginPath();
@@ -1213,7 +1383,8 @@
     }
     g.restore();
   }
-  function skirtMap() {
+  // squash: 긴 치마에서는 그림이 세로로 늘어나므로 무늬를 미리 눌러 그립니다
+  function skirtMap(squash) {
     const c = CK.canvas(2048, 1024),
       g = c.getContext('2d'),
       r = CK.rand(11);
@@ -1223,8 +1394,8 @@
         y0 = r() * 200,
         l = 300 + r() * 600,
         q = g.createLinearGradient(0, y0, 0, y0 + l);
-      q.addColorStop(0, 'rgba(24,30,78,.30)');
-      q.addColorStop(1, 'rgba(24,30,78,0)');
+      q.addColorStop(0, `rgba(${PAL.pleat},.30)`);
+      q.addColorStop(1, `rgba(${PAL.pleat},0)`);
       g.fillStyle = q;
       g.beginPath();
       g.moveTo(x, y0);
@@ -1232,13 +1403,19 @@
       g.quadraticCurveTo(x - 8, y0 + l * 0.5, x, y0);
       g.fill();
     }
-    g.fillStyle = 'rgba(240,247,255,.95)';
+    g.fillStyle = `rgba(${PAL.motif},.95)`;
     g.fillRect(0, 962, 2048, 12);
-    g.fillStyle = 'rgba(240,247,255,.6)';
+    g.fillStyle = `rgba(${PAL.motif},.6)`;
     g.fillRect(0, 984, 2048, 5);
-    g.strokeStyle = 'rgba(245,250,255,.95)';
-    for (let i = 0; i < 26; i++) flake(g, ((i + 0.5) * 2048) / 26 + (r() - 0.5) * 20, 890 - (i % 2) * 62 + (r() - 0.5) * 26, i % 2 ? 19 : 28, r());
-    g.fillStyle = 'rgba(245,250,255,.85)';
+    g.strokeStyle = g.fillStyle = `rgba(${PAL.motif},.95)`;
+    for (let i = 0; i < 26; i++) {
+      g.save();
+      g.translate(((i + 0.5) * 2048) / 26 + (r() - 0.5) * 20, 890 - (i % 2) * 62 + (r() - 0.5) * 26);
+      g.scale(1, squash);
+      flake(g, 0, 0, i % 2 ? 21 : 31, r());
+      g.restore();
+    }
+    g.fillStyle = `rgba(${PAL.motif},.85)`;
     for (let i = 0; i < 170; i++) {
       const y = 940 - Math.pow(r(), 1.7) * 420;
       g.beginPath();
@@ -1257,8 +1434,8 @@
     g.lineWidth = 3;
     g.strokeRect(28, -20, 456, 818);
     g.translate(0, 80);
-    g.fillStyle = '#f7dfbd';
-    g.strokeStyle = '#d98c5f';
+    g.fillStyle = PAL.patch;
+    g.strokeStyle = PAL.persimmonD;
     g.lineWidth = 4;
     g.beginPath();
     g.moveTo(166, 190);
@@ -1271,6 +1448,11 @@
     g.fill();
     g.stroke();
     g.fillStyle = PAL.persimmon;
+    if (PAL.shape) {
+      g.translate(256, 282);
+      SHAPE[PAL.shape](g, 36);
+      return c;
+    }
     g.beginPath();
     g.ellipse(256, 282, 32, 27, 0, 0, 7);
     g.fill();
@@ -1347,7 +1529,9 @@
       style: name,
       shape: { eye: 1.13, eyeTilt: -0.03, eyeGap: -0.0015, jaw: 0.045, face: 0.955, head: 0.95, leg: 1.09, shoulder: 0.965 },
       chains: chainsFor(st),
+      closet: { pin: -1, ear: '#e3ebfd' },
       wear: (rig, P) => {
+        Object.assign(PAL, BASE, { trim: null, shape: null }, st.pal);
         st.hair === 'pony' ? ponyHair(rig, P) : himeHair(rig, P, st);
         pinOn(rig, P, st);
         clothes(rig, P, st);
@@ -1359,7 +1543,7 @@
         lashMid: '#46558f',
         brow: '#6574b4',
         through: 0.5,
-        socks: K.sock > 0.3 ? { y: K.sock, color: PAL.sock, fat: 0.0015 } : null,
+        socks: K.sock > 0.3 ? { y: K.sock, color: (st.pal && st.pal.sock) || BASE.sock, fat: 0.0015 } : null,
         tuck: tuck(K),
         hold: hold(K),
         cut: p => p[1] < 0.16
@@ -1369,7 +1553,11 @@
   CK.SEORIN_STYLES = [
     ['wave', '물결 머리'],
     ['pony', '높이 묶은 머리'],
-    ['hime', '곧은 히메컷']
+    ['hime', '곧은 히메컷'],
+    ['sakura', '벚꽃 나들이옷'],
+    ['cafe', '찻집 점원복'],
+    ['moon', '달밤 산책옷', 1],
+    ['snow', '첫눈 잔치옷', 2]
   ];
   CK.SEORIN = CK.seorin('wave');
 })(typeof self !== 'undefined' ? self : globalThis);

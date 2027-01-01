@@ -876,6 +876,22 @@ body[data-mode='night']::before {
   color: #9b3410;
 }
 
+/* 곁에 있기: 틀은 bond.css */
+:root {
+  --bd-bg: rgba(244, 248, 255, 0.96);
+  --bd-key: #dfe8f8;
+  --bd-on: var(--ink);
+  --bd-hot: var(--kam);
+  --bd-hot-d: var(--kam-d);
+  --bd-soft: #52618c;
+  --bd-head: var(--sign);
+  --bd-say: 700 1.35rem/1.4 var(--pen);
+  --bd-paper: var(--butter);
+}
+body[data-mode='bond'] #view {
+  touch-action: none;
+}
+
 /* 사진관 */
 #studio {
   position: fixed;

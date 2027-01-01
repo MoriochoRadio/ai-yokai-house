@@ -22,7 +22,11 @@
       ['salute', '경례'],
       ['hide', '얼굴 가리기'],
       ['wonder', '궁금해'],
-      ['guts', '불끈']
+      ['guts', '불끈'],
+      ['high', '하이파이브'],
+      ['pinky', '새끼손가락'],
+      ['lips', '쉿'],
+      ['cradle', '품에 안기']
     ],
     MOODS = [
       ['happy', '방긋'],
@@ -42,7 +46,15 @@
       ['giggle', '키득'],
       ['plead', '간절'],
       ['melt', '사르르'],
-      ['jito', '빤히']
+      ['jito', '빤히'],
+      ['starry', '초롱초롱'],
+      ['lovey', '두근'],
+      ['soft', '다정'],
+      ['bliss', '행복'],
+      ['jealous', '질투'],
+      ['tearsmile', '울다 웃기'],
+      ['tease', '장난'],
+      ['chu', '쪽']
     ],
     NAME = { seorin: '서린', nabi: '나비', duo: '둘이' };
   const row = (key, L, now) => L.map(x => `<button data-${key}="${x[0]}" aria-pressed="${x[0] === now}">${x[1]}</button>`).join('');

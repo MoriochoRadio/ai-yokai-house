@@ -21,7 +21,24 @@
     dazed: { cross: 1, browSad: 0.5, wave: 0.9, blush: 0.25, gloom: 0.2 },
     touched: { eyeSad: 0.35, browSad: 0.8, up: 0.6, blush: 0.75, iris: 1.1 },
     determined: { eyeAngry: 0.25, browAngry: 0.6, up: 0.35, iris: 1.04 },
-    mischief: { blinkL: 0.3, blinkR: 0.3, browAngry: 0.3, browUp: 0.25, grin: 0.55, up: 0.8, gazeX: 0.3, blush: 0.25 }
+    mischief: { blinkL: 0.3, blinkR: 0.3, browAngry: 0.3, browUp: 0.25, grin: 0.55, up: 0.8, gazeX: 0.3, blush: 0.25 },
+    // 더 가는 표정. eye는 눈동자에 덧그리는 그림(heart 하트, star 별, wet 글썽임)
+    starry: { wide: 0.4, browUp: 0.3, browJoy: 0.7, up: 0.9, A: 0.35, iris: 1.18, blush: 0.5, eye: 'star' },
+    lovey: { browSad: 0.35, browJoy: 0.3, up: 0.85, A: 0.12, iris: 1.2, blush: 0.95, hatch: 0.25, eye: 'heart' },
+    kyun: { wide: 0.5, browSad: 0.6, wave: 0.35, O: 0.1, iris: 1.16, blush: 1, hatch: 0.7, eye: 'heart' },
+    soft: { blinkL: 0.2, blinkR: 0.2, browSad: 0.15, browJoy: 0.25, up: 0.65, iris: 1.08, blush: 0.45 },
+    aside: { blinkL: 0.16, blinkR: 0.16, browSad: 0.35, wave: 0.2, gazeX: 0.75, blush: 0.65 },
+    bliss: { joyL: 1, joyR: 1, browJoy: 0.5, up: 1, A: 0.4, blush: 0.85 },
+    sulkshy: { blinkL: 0.24, blinkR: 0.24, browAngry: 0.35, browSad: 0.2, wave: 0.5, gazeX: -0.6, blush: 0.95, hatch: 0.5, puff: 0.5 },
+    jealous: { blinkL: 0.36, blinkR: 0.36, browAngry: 0.45, down: 0.4, gazeX: 0.35, blush: 0.4, puff: 0.9 },
+    relief: { joyL: 0.9, joyR: 0.9, browSad: 0.6, up: 0.4, O: 0.14, blush: 0.35 },
+    awe: { wide: 0.7, browUp: 0.6, O: 0.4, iris: 1.12, blush: 0.3, eye: 'star' },
+    lonely: { blinkL: 0.12, blinkR: 0.12, eyeSad: 0.55, browSad: 0.8, wave: 0.25, gazeY: -0.35, iris: 1.06, blush: 0.2, eye: 'wet' },
+    tearsmile: { blinkL: 0.14, blinkR: 0.14, eyeSad: 0.45, browSad: 0.85, up: 0.85, iris: 1.1, blush: 0.75, eye: 'wet' },
+    dreamy: { blinkL: 0.5, blinkR: 0.5, browSad: 0.3, up: 0.6, blush: 0.5 },
+    doubt: { blinkL: 0.12, blinkR: 0.5, browUp: 0.3, browAngry: 0.15, down: 0.25, gazeX: -0.15 },
+    tease: { blinkL: 0.24, blinkR: 0.24, browJoy: 0.35, grin: 0.5, up: 0.95, iris: 1.04, blush: 0.35 },
+    chu: { joyR: 1, browJoy: 0.4, U: 0.8, O: 0.15, blush: 0.8 }
   };
   for (const k in MOODS) if (!CK.MOODS[k]) CK.MOODS[k] = MOODS[k];
   // 꼬리와 귀가 있는 사람(나비)은 여기서도 들킵니다: [꼬리 높이, 흔드는 폭, 빠르기, 부풀기, 귀 젖힘]
@@ -39,7 +56,23 @@
     dazed: [-0.3, 0.16, 6, 0.3, 0.5],
     touched: [0.35, 0.16, 2.6, 0, 0.1],
     determined: [0.5, 0.06, 4.5, 0.1, -0.14],
-    mischief: [0.45, 0.3, 2.2, 0, -0.04]
+    mischief: [0.45, 0.3, 2.2, 0, -0.04],
+    starry: [1, 0.22, 4.6, 0.1, -0.18],
+    lovey: [0.85, 0.24, 2.6, 0, 0.05],
+    kyun: [0.9, 0.08, 7, 0.5, 0.3],
+    soft: [0.5, 0.16, 1.5, 0, 0],
+    aside: [-0.05, 0.3, 3.4, 0, 0.25],
+    bliss: [0.9, 0.24, 2.8, 0, 0.1],
+    sulkshy: [-0.1, 0.36, 4.4, 0.15, 0.4],
+    jealous: [0, 0.46, 4.2, 0.3, 0.5],
+    relief: [0.2, 0.1, 1.2, 0, 0.15],
+    awe: [0.95, 0.05, 5, 0.3, -0.2],
+    lonely: [-0.6, 0.04, 0.7, 0, 0.6],
+    tearsmile: [0.2, 0.14, 2.4, 0, 0.3],
+    dreamy: [0.1, 0.06, 0.6, 0, 0.2],
+    doubt: [0.1, 0.24, 1.8, 0, 0.1],
+    tease: [0.55, 0.28, 2, 0, -0.05],
+    chu: [0.8, 0.2, 3, 0, 0]
   };
   if (CK.TAILS) Object.assign(CK.TAILS, TAILS);
 
@@ -146,6 +179,19 @@
     ),
     palm: R([-0.025, 1.525, 0.16], [0.45, 0.88, -0.1], [0.2, 0, -1], [-1, -0.7, 0.1], { curlR: 0.14, head: [0.2, 0, 0] }),
     guts: R([-0.13, 1.36, 0.22], [-0.1, 0.96, 0.1], [0.5, 0, -0.9], [-0.7, -1, 0], { L: HIP, curlL: 0.45, curlR: 1 }),
+    high: R([-0.15, 1.53, 0.27], [0, 0.99, 0.08], [0.05, 0.1, 1], [-1, -0.9, 0], { L: HIP, curlL: 0.45, curlR: 0.02 }),
+    pinky: R([-0.07, 1.36, 0.3], [0.1, 0.93, 0.35], [0.35, -0.2, 0.9], [-1, -0.9, 0], { curlR: 1, head: [0.04, 0, 0.1] }),
+    shake: R([-0.1, 1.38, 0.27], [0, 0.95, 0.3], [0.05, -0.25, 0.96], [-1, -0.9, 0], { L: HIP, curlL: 0.45, curlR: 1 }),
+    lips: R([-0.012, 1.435, 0.165], [0.25, 0.95, 0.02], [0.1, 0, -1], [-1, -0.9, 0.1], { curlR: 0.2, head: [0.02, 0, 0.1] }),
+    cradle: Object.assign(
+      both([
+        [0.045, 1.24, 0.235],
+        [-0.55, 0.8, 0.15],
+        [-0.25, 0.1, -0.95],
+        [1, -0.75, 0]
+      ]),
+      { curlL: 0.32, curlR: 0.32, head: [0.1, 0, 0.05] }
+    ),
     wonder: R([-0.05, 1.37, 0.19], [0.3, 0.92, -0.1], [0.3, 0, -1], [-1, -0.8, 0.1], { curlR: 0.7, head: [0, 0, 0.14] })
   };
   for (const k in POSES) if (!CK.POSES[k]) CK.POSES[k] = POSES[k];
@@ -485,15 +531,267 @@
       }
     }
   };
+  // 손을 마주하는 몸짓들 (bond.js가 씁니다)
+  Object.assign(ACTS, {
+    // 하이파이브: 손바닥을 들고 기다리다가, 맞으면 톡 튐
+    high: {
+      dur: 4,
+      mood: 'sparkle',
+      f: (t, g, m, _, o) => {
+        const w = hold(t, 0.08, 0.1),
+          k = o.hit == null ? 0 : bump(m.t, o.hit, o.hit + 0.35);
+        b(g, 'high', w);
+        g.Rp2 -= 0.1 * k * w;
+        g.Rp1 += 0.03 * k * w;
+        g.hy += (0.008 * Math.sin(m.t * 9) + 0.03 * k) * w;
+        g.cz -= 0.05 * w;
+      }
+    },
+    // 새끼손가락 걸기
+    pinky: {
+      dur: 4.2,
+      mood: 'soft',
+      f: (t, g, m) => {
+        const w = hold(t, 0.12, 0.14),
+          a = smooth(0.35, 0.45, t) * (1 - smooth(0.8, 0.9, t));
+        b(g, 'pinky', w);
+        dig(m, 'R', [1, 1, 1, 0], w);
+        g.Rp1 += 0.022 * Math.sin(m.t * 8) * a * w;
+        g.nx += 0.03 * Math.sin(m.t * 8) * a;
+      }
+    },
+    // 가위바위보: 세 번 흔들고 냄. o.hand = 0 바위, 1 가위, 2 보
+    rps: {
+      dur: 3.4,
+      mood: 'determined',
+      f: (t, g, m, _, o) => {
+        const w = hold(t, 0.08, 0.14),
+          q = clamp((t - 0.06) / 0.36, 0, 1),
+          s = smooth(0.42, 0.47, t),
+          f = [
+            [1, 1, 1, 1],
+            [0, 0, 1, 1],
+            [0, 0, 0, 0]
+          ][o.hand || 0];
+        b(g, 'shake', w);
+        g.Rp1 -= 0.07 * Math.abs(Math.sin(q * PI * 3)) * w;
+        g.hy -= 0.012 * Math.abs(Math.sin(q * PI * 3)) * w;
+        g.Rp2 += 0.05 * s * w;
+        g.cr = mix(g.cr, o.hand === 2 ? 0.02 : 1, s * w);
+        dig(m, 'R', f.map(v => mix(1, v, s)), w);
+      }
+    },
+    // 손키스
+    chu: {
+      dur: 2.4,
+      mood: 'chu',
+      f: (t, g) => {
+        const w = hold(t, 0.14, 0.2),
+          p = smooth(0.42, 0.6, t);
+        b(g, 'lips', w);
+        g.Rp2 += 0.17 * p * w;
+        g.Rp0 -= 0.06 * p * w;
+        g.Rp1 -= 0.03 * p * w;
+        g.Rf2 += 0.7 * p * w;
+        g.Rq1 += 0.9 * p * w;
+        g.nz += 0.07 * w;
+        g.hz += 0.015 * p * w;
+      }
+    },
+    // 선물을 두 손에 받아 들고 들여다보기
+    receive: {
+      dur: 2.6,
+      mood: 'awe',
+      f: (t, g) => {
+        const w = hold(t, 0.14, 0.18),
+          p = smooth(0.5, 0.7, t);
+        b(g, 'cradle', w);
+        g.nx += 0.16 * (1 - p) * w;
+        g.hy += 0.014 * bump(t, 0.5, 0.75);
+      }
+    },
+    // 새 옷을 입고 한 바퀴
+    twirl: {
+      dur: 2.3,
+      mood: 'smile',
+      f: (t, g, m) => {
+        const w = hold(t, 0.1, 0.2);
+        b(g, 'behind', w * 0.6);
+        m.spin = t > 0.97 ? 0 : PI * 2 * smooth(0.08, 0.8, t);
+        g.hy += 0.012 * Math.sin(t * PI * 5) * w;
+        g.cz -= 0.05 * w;
+      }
+    },
+    // 흥, 하고 고개를 돌렸다가 슬쩍 눈치 보기
+    humph: {
+      dur: 3.2,
+      mood: 'jealous',
+      f: (t, g, m, _, o) => {
+        const w = hold(t, 0.1, 0.18),
+          s = o.side || 1,
+          p = bump(t, 0.5, 0.78);
+        b(g, 'crossed', w);
+        g.ny += 0.55 * s * (1 - 0.75 * p) * w;
+        g.cy += 0.16 * s * w;
+        g.nx -= 0.07 * w;
+        g.shl += 0.08 * w;
+        g.shr += 0.08 * w;
+      }
+    },
+    // 눈이 마주치자 못 견디고 피하기
+    avert: {
+      dur: 2.4,
+      mood: 'aside',
+      f: (t, g, m, _, o) => {
+        const w = hold(t, 0.1, 0.3),
+          s = o.side || 1;
+        b(g, 'ear', w * 0.95);
+        g.ny += 0.34 * s * w;
+        g.nx += 0.07 * w;
+        g.cz -= 0.04 * s * w;
+        g.shl += 0.08 * w;
+      }
+    }
+  });
+  if (!CK.POSES.crossed) CK.POSES.crossed = CK.POSES.fidget;
   for (const k in ACTS) if (!CK.ACTS[k]) CK.ACTS[k] = ACTS[k];
   CK.MOE = { moods: Object.keys(MOODS), poses: Object.keys(POSES), acts: Object.keys(ACTS) };
+
+  // ---- 눈동자 ----
+  // 표정에 eye가 있으면 눈동자 그림을 바꿔 끼웁니다. 처음 쓸 때 한 번 그려 사람마다 간직합니다
+  const heart = (g, x, y, s) => {
+      g.beginPath();
+      g.moveTo(x, y + s * 0.9);
+      g.bezierCurveTo(x - s * 1.5, y - s * 0.1, x - s * 0.75, y - s * 1.15, x, y - s * 0.35);
+      g.bezierCurveTo(x + s * 0.75, y - s * 1.15, x + s * 1.5, y - s * 0.1, x, y + s * 0.9);
+      g.fill();
+    },
+    star = (g, x, y, s) => {
+      g.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * PI) / 4,
+          r = i % 2 ? s * 0.3 : s;
+        g[i ? 'lineTo' : 'moveTo'](x + Math.sin(a) * r, y - Math.cos(a) * r);
+      }
+      g.closePath();
+      g.fill();
+    },
+    DRAW = {
+      heart: (g, o) => {
+        g.fillStyle = o.heart || '#ff5f8f';
+        heart(g, 0, 12, 62);
+        g.fillStyle = 'rgba(255,255,255,.92)';
+        g.beginPath();
+        g.ellipse(-34, -42, 26, 20, -0.5, 0, 7);
+        g.fill();
+        g.globalAlpha = 0.85;
+        heart(g, 50, 64, 15);
+        g.globalAlpha = 1;
+      },
+      star: g => {
+        g.fillStyle = '#fff';
+        star(g, -30, -40, 62);
+        star(g, 44, 48, 40);
+        g.globalAlpha = 0.85;
+        star(g, -38, 66, 22);
+        star(g, 52, -38, 17);
+        g.globalAlpha = 1;
+      },
+      wet: g => {
+        g.fillStyle = 'rgba(255,255,255,.95)';
+        g.beginPath();
+        g.ellipse(-36, -46, 42, 35, -0.4, 0, 7);
+        g.ellipse(42, 52, 28, 23, -0.4, 0, 7);
+        g.fill();
+        g.fillStyle = 'rgba(255,255,255,.5)';
+        g.beginPath();
+        g.ellipse(0, 96, 82, 24, 0, 0, 7);
+        g.fill();
+      }
+    };
+  CK.eyeMap = (P, kind) => {
+    const M = (P.eyes = P.eyes || {});
+    if (M[kind]) return M[kind];
+    const c = CK.drawIris(P.spec.face.iris),
+      g = c.getContext('2d');
+    for (const x of [256, 768]) {
+      g.save();
+      g.translate(x, 256);
+      g.beginPath();
+      g.ellipse(0, 0, 112, 129, 0, 0, 7);
+      g.clip();
+      DRAW[kind](g, P.spec.face.iris);
+      g.restore();
+    }
+    return (M[kind] = CK.tex(c));
+  };
+  const eyes = (P, kind) => {
+    if ((P.eyeNow || '') === (kind || '') || !P.face.parts) return;
+    const part = P.face.parts.find(q => q.key === 'iris'),
+      u = part && part.mesh.material.uniforms.map;
+    if (!u) return;
+    if (!P.eyes) P.eyes = { '': u.value };
+    u.value = kind ? CK.eyeMap(P, kind) : P.eyes[''];
+    P.eyeNow = kind || '';
+  };
+  // ---- 잔표정 ----
+  // 가만히 있을 때도 천천히 감았다 뜨고, 눈썹을 까딱하고, 입꼬리를 올립니다. [걸리는 시간, 더할 모양(k 0~1)]
+  const TINY = [
+    [1.1, (e, k) => ((e.blinkL = Math.max(e.blinkL, 0.95 * k * (1 - e.joyL))), (e.blinkR = Math.max(e.blinkR, 0.95 * k * (1 - e.joyR))))],
+    [0.9, (e, k) => (e.browUp += 0.3 * k)],
+    [1.6, (e, k) => (e.up = Math.min(1, e.up + 0.28 * k))],
+    [0.7, (e, k) => ((e.U = Math.min(1, e.U + 0.22 * k)), (e.browSad = Math.min(1, e.browSad + 0.12 * k)))],
+    [1.4, (e, k) => (e.iris += 0.07 * k)]
+  ];
+  const calmFace = b => !b.joyL && !b.joyR && !b.cross && !(b.blinkL > 0.3);
+  function shade(m, e, dt) {
+    // 부끄러움은 표정이 풀려도 볼에 조금 남습니다
+    const base = CK.MOODS[m.P.feel] || {};
+    m.glow = Math.max(m.flashT > 0 ? base.blush || 0 : 0, (m.glow || 0) * Math.exp(-dt / 3.5));
+    e.blush = Math.max(e.blush, 0.6 * m.glow);
+    if (m.warm) e.blush = Math.min(1, e.blush + 0.5 * m.warm); // 눈 맞춤으로 달아오른 정도
+    const q = m.tiny;
+    if (q) {
+      const k = (m.t - q.t) / q.d;
+      if (k >= 1) m.tiny = null;
+      else q.f(e, Math.sin(Math.max(0, k) * PI));
+    } else if (m.t > (m.tinyAt || (m.tinyAt = m.t + 2))) {
+      m.tinyAt = m.t + 2.5 + Math.random() * 5;
+      if (calmFace(base) && !(m.talk > 0)) {
+        const p = TINY[Math.floor(Math.random() * TINY.length)];
+        m.tiny = { t: m.t, d: p[0], f: p[1] };
+      }
+    }
+    return e;
+  }
 
   // ---- 온몸의 기분 ----
   // body = { tense 긴장, glad 신남, tired 지침 } 0~1. 무엇을 하고 있든 어깨, 고개, 숨에 조금씩 섞입니다
   const M = CK.Motion.prototype,
     compose = M.compose,
     play = M.play,
+    faceStep = M.faceStep,
+    bones = M.bones,
     fingers = M.fingers;
+  M.faceStep = function (dt) {
+    const F = this.P.face,
+      apply = F.apply;
+    F.apply = e => apply.call(F, shade(this, e, dt));
+    try {
+      faceStep.call(this, dt);
+    } finally {
+      delete F.apply;
+    }
+    eyes(this.P, (CK.MOODS[this.P.feel] || {}).eye);
+  };
+  // 한 바퀴 돌기: 자리를 잡는 각도(yaw)는 그대로 두고 그릴 때만 더합니다
+  M.bones = function () {
+    if (!this.act || this.act.name !== 'twirl') this.spin = 0;
+    const y = this.v.yaw;
+    this.v.yaw = y + (this.spin || 0);
+    bones.call(this);
+    this.v.yaw = y;
+  };
   M.compose = function (dt) {
     this.fing = null;
     compose.call(this, dt);

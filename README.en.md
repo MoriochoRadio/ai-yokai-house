@@ -55,6 +55,7 @@ Seorin, a snow woman, moves in, and on the third morning cat-eared Nabi is found
 | **Someone teaching** | Teach with praise `1`, scolding `2`, demonstrations `3` (three a day) and snacks `4` (two a day). `Tab` chooses who to talk to. Nabi only listens well while her tail is up |
 | **Someone watching** | See what was learned through the diary, report card, accident album and mind screen |
 | **Someone decorating** | Meet the goal of the day to collect kitchen decorations, and choose poses and faces in the photo studio to save as a picture |
+| **Someone who wants to get closer** | On the title screen or at night, **곁에 있기** (Stay close) lets you hold eye contact, high-five and play rock-paper-scissors with Seorin and Nabi, give gifts and pick outfits. Names and lines change as you grow closer; what they learned does not |
 | **Someone poking them** | Click Seorin or Nabi and the reaction depends on how close you are. It does not affect learning |
 
 ## 3. How I built it
@@ -102,7 +103,7 @@ flowchart LR
 | Who&nbsp;taught&nbsp;her | Guessing among six teachers from the last three days of behavior: **281 of 360 right (78%)**, chance 17%. The late-reacting teacher was guessed only 20 times out of 60 |
 | Learning&nbsp;by&nbsp;watching | With only Seorin taught and not a word to Nabi, Nabi's useful work still rises from 9% to 18%. If she cannot see, it goes from 7% to 7% (60 houses each) |
 | Measuring&nbsp;again | `node tools/trial.cjs 60 7`, run again on 2026-12-31, matches the [saved output](docs/trial.txt) **character for character** |
-| Automated&nbsp;tests | **All 28 pass**: 15 tests of the kitchen rules and the learner, and 13 that cover the screen, longer stays and gestures (Node 24, 2027-01-01) |
+| Automated&nbsp;tests | **All 38 pass**: 15 tests of the kitchen rules and the learner, 9 of the closeness panel's counting and lines, and 14 that cover the screen, longer stays and gestures (Node 24, 2027-01-01) |
 
 > [!WARNING]
 > **Limits** — There is no record yet of a real person teaching; every number above comes from rule-based teachers. Even the best-taught Seorin scores 60 – 66, short of the ideal order that knows all the kitchen rules (82), and she does not learn to plan ahead for boiling, serving and clearing. The test in the real game covers only 6 houses, so its values jump around. The browser used for this cleanup cannot run 3D, so how smoothly it moves was not seen, and sound and real phones were not checked either.
@@ -126,9 +127,9 @@ Running simulated teachers led to several fixes in the game. When every stir of 
 git clone https://github.com/MoriochoRadio/ai-yokai-house.git
 cd ai-yokai-house
 start index.html                                       # Windows. Use open on macOS, xdg-open on Linux
-node --test tests/house.test.cjs tests/mind.test.cjs   # 15 tests, nothing to install
+node --test tests/house.test.cjs tests/mind.test.cjs tests/bond.test.cjs   # 24 tests, nothing to install
 npm run trial                                          # simulated teachers, nothing to install
-npm install && npm test                                # all 28, screen included
+npm install && npm test                                # all 38, screen included
 ```
 
 A browser is all it takes to play; there is nothing to install, no login and no key. The game saves at the end of each day, only in the player's browser, and can be erased in the settings.
